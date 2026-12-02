@@ -654,12 +654,15 @@ function cabinetRun(x,z,L,ry,o={}){const g=grp(x,0,z,ry);const D=.6,n=Math.max(2
 function louvrePanel(x,z,w,h,ry,p=scene){const g=grp(x,0,z,ry,p);const pl=box(w,h,.06,M.louvre,0,h/2,0,g);pl.material=M.louvre.clone();pl.material.map=M.louvre.map.clone();pl.material.map.repeat.set(1,h*8);pl.material.map.needsUpdate=true;return g}
 
 // ---- Reception (About): sage-gloss curved desk with thin gold reveals, a marble top, warm under-glow; a walnut and black-louvre feature wall with the backlit logo
+let RECEP_DESK=Promise.resolve();   /* the desk model is loading; the scenery is joined (freezeStatic) only once it is in */
 {const g=grp(0,0,5.2),seg=[-Math.PI*.36,Math.PI*.72];
+ /* the desk body is a SketchUp-built model (models/hospital/reception-desk.glb: metres, Y up, origin on the floor at the arc centre, one mesh per material);
+    its materials are swapped for the hospital's own by name. If it cannot load (or takes over 6 s) the code-built desk below is used instead. */
+ const deskCode=()=>{
  const fr=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.2,.96,48,1,true,...seg),M.sage);fr.position.set(0,.58,-1.4);fr.castShadow=fr.receiveShadow=true;g.add(fr);
  for(let k=0;k<=8;k++){const a=seg[0]+seg[1]*k/8,tr=box(.012,.96,.012,M.gold,Math.sin(a)*2.212,.58,-1.4+Math.cos(a)*2.212,g,false);tr.castShadow=false}
  const kick=new THREE.Mesh(new THREE.CylinderGeometry(2.1,2.1,.1,48,1,true,...seg),std(0x1c1a18,.6));kick.position.set(0,.05,-1.4);g.add(kick);
  const kl=new THREE.Mesh(new THREE.CylinderGeometry(2.14,2.14,.012,48,1,true,...seg),M.led);kl.position.set(0,.1,-1.4);g.add(kl);
- const glow=new THREE.Mesh(new THREE.RingGeometry(2.1,2.6,48,1,Math.PI/2-seg[0]-seg[1],seg[1]),new THREE.MeshBasicMaterial({map:glowT,transparent:true,blending:THREE.AdditiveBlending,opacity:.35,depthWrite:false}));glow.rotation.x=-Math.PI/2;glow.position.set(0,.01,-1.4);g.add(glow);
  // a curved slab between two radii (seen from above: a ring segment), centred on the desk's arc centre
  const arcSlab=(r1,r2,th,y,mat)=>{const s=new THREE.Shape(),n=40,P2=(r,a)=>[r*Math.sin(a),-r*Math.cos(a)];let p=P2(r2,seg[0]);s.moveTo(...p);
   for(let i=1;i<=n;i++)s.lineTo(...P2(r2,seg[0]+seg[1]*i/n));for(let i=n;i>=0;i--)s.lineTo(...P2(r1,seg[0]+seg[1]*i/n));
@@ -668,15 +671,26 @@ function louvrePanel(x,z,w,h,ry,p=scene){const g=grp(x,0,z,ry,p);const pl=box(w,
  arcSlab(2.02,2.44,.05,1.08,M.marble);const le=new THREE.Mesh(new THREE.CylinderGeometry(2.447,2.447,.014,48,1,true,...seg),M.gold);le.position.set(0,1.105,-1.4);g.add(le);
  arcSlab(1.5,2.19,.04,.9,M.marble);const inner=new THREE.Mesh(new THREE.CylinderGeometry(1.52,1.52,.86,48,1,true,...seg),Object.assign(M.cream.clone(),{side:THREE.DoubleSide}));inner.position.set(0,.46,-1.4);g.add(inner);
  const up=new THREE.Mesh(new THREE.CylinderGeometry(2.03,2.03,.15,48,1,true,...seg),Object.assign(M.sage.clone(),{side:THREE.DoubleSide}));up.position.set(0,1.01,-1.4);g.add(up);   /* upstand between work surface and ledge */
- const LED2=new THREE.Mesh(new THREE.CylinderGeometry(2.02,2.02,.008,48,1,true,...seg),M.led);LED2.position.set(0,1.075,-1.4);g.add(LED2);
+ const LED2=new THREE.Mesh(new THREE.CylinderGeometry(2.02,2.02,.008,48,1,true,...seg),M.led);LED2.position.set(0,1.075,-1.4);g.add(LED2)};
+ let deskDone=false;const deskFall=()=>{if(!deskDone){deskDone=true;deskCode()}};
+ RECEP_DESK=Promise.race([new THREE.GLTFLoader().setMeshoptDecoder(window.MeshoptDecoder).loadAsync('models/hospital/reception-desk.glb').then(gl=>{if(deskDone)return;
+   const MM={sage:M.sage,marble:M.marble,gold:M.gold,cream:M.cream,led:M.led,kick:M.deskKick||(M.deskKick=std(0x1c1a18,.6))};
+   gl.scene.traverse(o=>{if(!o.isMesh)return;o.material=MM[o.material.name]||o.material;o.castShadow=o.material!==M.led&&o.material!==M.gold;o.receiveShadow=o.material!==M.led});
+   gl.scene.position.set(0,0,-1.4);g.add(gl.scene);deskDone=true}),new Promise(r=>setTimeout(r,6000))]).catch(e=>console.warn('reception desk model:',e)).then(deskFall);
+ const glow=new THREE.Mesh(new THREE.RingGeometry(2.1,2.6,48,1,Math.PI/2-seg[0]-seg[1],seg[1]),new THREE.MeshBasicMaterial({map:glowT,transparent:true,blending:THREE.AdditiveBlending,opacity:.35,depthWrite:false}));glow.rotation.x=-Math.PI/2;glow.position.set(0,.01,-1.4);g.add(glow);
  // where things sit on the desk: polar position round the arc centre (angle from the front, radius)
  const at=(a,r,y)=>new V3(r*Math.sin(a),y,-1.4+r*Math.cos(a));const her=new V3(0,0,-.25);
  [[-.34,'desk'],[.3,'appt']].forEach(([a,kind])=>{const p=at(a,1.78,.94),side=Math.sign(a);const ry=Math.atan2(her.x+side*.15-p.x,her.z-p.z);
   deskMonitor(p.x,p.y,p.z,ry,g,kind);const kb=at(a*.85,1.6,.945);const k=grp(kb.x,kb.y,kb.z,ry,g);rbox(.36,.012,.12,.004,std(0xe8e6e2,.4),0,.006,0,k);box(.33,.004,.095,std(0xcfcac2,.5),0,.014,0,k,false);rbox(.06,.018,.1,.008,std(0xe8e6e2,.35),.27*side,.009,0,k)});
  {const p=at(.62,2.24,1.13);const t=grp(p.x,p.y,p.z,.62,g);checkInTablet(t)}   /* visitors' check-in tablet on the ledge */
  {const p=at(-.06,2.25,1.13);const s=grp(p.x,p.y,p.z,-.06,g);rbox(.3,.11,.012,.004,M.gold,0,.065,0,s);const pl=new THREE.Mesh(new THREE.PlaneGeometry(.28,.09),new THREE.MeshBasicMaterial({map:tex(cnv(512,160,(c,w,h)=>{c.fillStyle='#1d2621';c.fillRect(0,0,w,h);c.fillStyle='#e2bd62';c.font='700 46px Manrope, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('RECEPTION',w/2,h/2-18);c.fillStyle='#f3ead8';c.font='500 26px Manrope, sans-serif';c.fillText('Please wait to be called',w/2,h/2+30)}))}));pl.position.set(0,.065,.007);s.add(pl);box(.12,.01,.05,M.gold,0,.005,-.01,s)}
- const nt=uiScreen(1024,192,(c,w,h)=>{c.clearRect(0,0,w,h);wordmark(c,w/2,h/2+4,120,false,'center')});   /* front of the desk: gold DEV, ivory OCRAT on the sage */
- const nm=new THREE.Mesh(new THREE.PlaneGeometry(1.6,.3),new THREE.MeshBasicMaterial({map:nt,transparent:true}));nm.position.set(0,.7,.815);g.add(nm);
+ /* front of the desk: gold DEV, ivory OCRAT on a dark plaque with a thin gold frame (gold on the bare sage was too faint to read) */
+ const nt=uiScreen(1024,192,(c,w,h)=>{c.clearRect(0,0,w,h);c.font=`700 104px ${F_TITLE}`;const tw=c.measureText('DEVOCRAT').width,px=Math.min(w-8,tw+120),x0=(w-px)/2,y0=26,ph=h-52,r=22;
+  c.beginPath();c.moveTo(x0+r,y0);c.arcTo(x0+px,y0,x0+px,y0+ph,r);c.arcTo(x0+px,y0+ph,x0,y0+ph,r);c.arcTo(x0,y0+ph,x0,y0,r);c.arcTo(x0,y0,x0+px,y0,r);c.closePath();
+  const bg=c.createLinearGradient(0,y0,0,y0+ph);bg.addColorStop(0,'#1f2a25');bg.addColorStop(1,'#141b18');c.fillStyle=bg;c.fill();c.lineWidth=4;c.strokeStyle='#d4ad55';c.stroke();
+  c.save();c.shadowColor='rgba(226,189,98,.55)';c.shadowBlur=14;wordmark(c,w/2,h/2+4,104,false,'center');c.restore()});
+ /* bent to the desk's curve (round the arc centre, just proud of the front), so the plaque sits flush instead of standing off at the ends */
+ const nmL=1.6/2.215,nm=new THREE.Mesh(new THREE.CylinderGeometry(2.215,2.215,.3,32,1,true,-nmL/2,nmL),new THREE.MeshBasicMaterial({map:nt,transparent:true}));nm.position.set(0,.7,-1.4);g.add(nm);
  {const v=at(-.95,2.2,1.24);cyl(.05,.07,.22,M.glass,v.x,v.y,v.z,g,16);for(let i=0;i<5;i++){const f=new THREE.Mesh(new THREE.SphereGeometry(.05,10,8),std([0xf2f2f2,0xe9c4d0,0xf6e3a0][i%3],.8));f.position.set(v.x+Math.cos(i*1.3)*.06,1.43+RND()*.06,v.z+Math.sin(i*1.3)*.06);g.add(f)}
   const b=at(-.42,2.26,1.155);cyl(.04,.05,.04,M.gold,b.x,b.y,b.z,g,16)}
  solid(0,4.9,4.6,2.2);blob(0,5.4,5.2,3,.5);
@@ -868,13 +882,39 @@ function lapFix(p,dt){const o=p.o;if(!p.B){const f=k=>o.getObjectByName(k);p.B={
    const d=_a.distanceTo(_b.copy(_c).addScaledVector(_ab,u));if(d<R)need=Math.max(need,R-d)}
   b.fa.getWorldPosition(_b);const L=_b.distanceTo(_a)||.25,th=clamp(need/L*1.3,0,.6);p.lap[s]+=(th-p.lap[s])*Math.min(1,dt*(th>p.lap[s]?16:5));   /* lift quickly, lower gently */
   if(p.lap[s]>.003){b.fa.parent.getWorldQuaternion(_qp);_q.setFromAxisAngle(_ax,-p.lap[s]);b.fa.quaternion.premultiply(_qp.clone().invert().multiply(_q).multiply(_qp))}}}
-/* a seated wave: the right arm lifts sideways and up from the shoulder and the forearm waves, over ~2.6 s, then settles back (they never leave the chair) */
-const _F=new V3();
+/* a seated wave: the upper arm lifts out to the side, the forearm stands up and wags side to side with the palm facing forward, over ~2.6 s,
+   then settles back (they never leave the chair). Each bone is AIMED at a direction in the person's own frame (not just rolled round one axis:
+   from the typing pose that left the forearm pointing forward, so the arm stuck out sideways like pointing, the hand the wrong way round).
+   The elbow only ever bends as a HINGE: the upper arm turns so the elbow's bending axis lines up first, then the forearm bends and wags about that
+   axis alone. The palm turn is shared between forearm (a little) and wrist (the rest), as no single joint can twist far without pinching the skin
+   (these rigs have no twist bones, so a big twist at the elbow looked like the arm was cut there). */
+const _F=new V3(),_Rt=new V3(),_Up=new V3(0,1,0),_wA=new V3(),_wB=new V3(),_wC=new V3(),_wT=new V3(),_wV=new V3(),_wX=new V3(),_wU=new V3(),_wH=new V3(),_wq=new THREE.Quaternion(),_wI=new THREE.Quaternion(),_wM1=new THREE.Matrix4(),_wM2=new THREE.Matrix4();
+function rotWorld(b,q){b.parent.getWorldQuaternion(_qp);b.quaternion.premultiply(_qp.clone().invert().multiply(q).multiply(_qp))}
+function aimBone(o,b,c,dir,k){o.updateMatrixWorld(true);b.getWorldPosition(_wA);c.getWorldPosition(_wB);_wB.sub(_wA).normalize();
+ _wq.setFromUnitVectors(_wB,dir);_wq.copy(_wI.identity().slerp(_wq,k));rotWorld(b,_wq)}
+// turn bone b about the forearm axis so the thumb points towards `want` (projected); at most `max` radians, scaled by k
+function palmTwist(o,B,b,want,k,max){o.updateMatrixWorld(true);B.f.getWorldPosition(_wA);B.h.getWorldPosition(_wB);const ax=_wX.subVectors(_wB,_wA).normalize();
+ B.th.getWorldPosition(_wA);B.pk.getWorldPosition(_wV);_wV.subVectors(_wA,_wV);_wV.addScaledVector(ax,-_wV.dot(ax));_wC.copy(want).addScaledVector(ax,-want.dot(ax));
+ if(_wV.lengthSq()<1e-8||_wC.lengthSq()<1e-8)return;_wV.normalize();_wC.normalize();
+ const ang=clamp(Math.atan2(_wB.crossVectors(_wV,_wC).dot(ax),_wV.dot(_wC)),-max,max);_wq.setFromAxisAngle(ax,ang*k);rotWorld(b,_wq)}
 function seatedWave(n,dt){const p=n.p,w=p&&p.wave;if(!w)return;w.t+=dt;const T=2.6,k=Math.min(1,w.t/.35,(T-w.t)/.4);if(w.t>=T){p.wave=null;return}
- const B=p.WB||(p.WB={a:p.o.getObjectByName('RightArm'),f:p.o.getObjectByName('RightForeArm')});if(!B.a||!B.f)return;p.o.updateMatrixWorld(true);
- _F.set(0,0,1).applyQuaternion(p.o.quaternion);
- B.a.parent.getWorldQuaternion(_qp);_q.setFromAxisAngle(_F,-2.2*k);B.a.quaternion.premultiply(_qp.clone().invert().multiply(_q).multiply(_qp));
- B.f.updateWorldMatrix(true,false);B.f.parent.getWorldQuaternion(_qp);_q.setFromAxisAngle(_F,(-.5+Math.sin(w.t*9)*.45)*k);B.f.quaternion.premultiply(_qp.clone().invert().multiply(_q).multiply(_qp))}
+ const o=p.o,g=s=>o.getObjectByName(s),B=p.WB||(p.WB={a:g('RightArm'),f:g('RightForeArm'),h:g('RightHand'),m:g('RightHandMiddle1'),th:g('RightHandThumb1'),pk:g('RightHandPinky1')});if(!B.a||!B.f||!B.h)return;
+ _F.set(0,0,1).applyQuaternion(o.quaternion);_Rt.set(-1,0,0).applyQuaternion(o.quaternion);   // the person's forward and right (right hand side = −X)
+ // 1) upper arm: carry (upper-arm direction, elbow hinge axis) of the current pose onto the target pair in one rotation
+ o.updateMatrixWorld(true);B.a.getWorldPosition(_wA);B.f.getWorldPosition(_wB);B.h.getWorldPosition(_wC);
+ const u0=_wU.subVectors(_wB,_wA).normalize(),h0=_wH.crossVectors(u0,_wV.subVectors(_wC,_wB).normalize());if(h0.lengthSq()<1e-6)return;h0.normalize();   // arm dead straight: no hinge to read
+ const ut=_wT.copy(_Rt).multiplyScalar(.8).addScaledVector(_Up,.35).addScaledVector(_F,.2).normalize();   // elbow out to the side, a little up
+ const ft=_wX.copy(_Up).addScaledVector(_Rt,.12).addScaledVector(_F,.12).normalize();                       // forearm standing up
+ const ht=_wV.crossVectors(ut,ft).normalize();
+ _wM1.makeBasis(u0,h0,_wA.crossVectors(u0,h0));_wM2.makeBasis(ut,ht,_wB.crossVectors(ut,ht));_wM2.multiply(_wM1.transpose());
+ _wq.setFromRotationMatrix(_wM2);_wq.copy(_wI.identity().slerp(_wq,k));rotWorld(B.a,_wq);
+ // 2) forearm: bend about the hinge only, to the upright target swung by the wag
+ const hinge=_wH.copy(ht),wag=Math.sin(w.t*9)*.3,fw=_wU.copy(ft).applyAxisAngle(hinge,wag);
+ o.updateMatrixWorld(true);B.f.getWorldPosition(_wA);B.h.getWorldPosition(_wB);_wC.subVectors(_wB,_wA).normalize();
+ _wq.setFromAxisAngle(hinge,Math.atan2(_wA.crossVectors(_wC,fw).dot(hinge),_wC.dot(fw))*k);rotWorld(B.f,_wq);
+ // 3) palm forward (thumb towards the head): a little at the forearm, the rest at the wrist, both limited
+ if(B.th&&B.pk){const inward=_wT.copy(_Rt).negate();palmTwist(o,B,B.f,inward,k,.45);palmTwist(o,B,B.h,inward,k,.9)}
+ if(B.m){o.updateMatrixWorld(true);B.f.getWorldPosition(_wA);B.h.getWorldPosition(_wB);aimBone(o,B.h,B.m,_wC.subVectors(_wB,_wA).normalize(),k*.7)}}   // wrist mostly straight, fingers up
 /* lab technicians use the mouse: now and then the right arm swings from the keyboard to the mouse (the typing motion keeps the fingers busy),
    and while the hand is on it the mouse slides with the hand across the pad; otherwise it stays where it was left */
 const _Y=new V3(0,1,0);
@@ -1259,10 +1299,10 @@ function freezeStatic(){const BU=THREE.BufferGeometryUtils;if(!BU||!BU.mergeBuff
  take.forEach(o=>{o.parent&&o.parent.remove(o)});
  // the originals' own geometry is freed unless another (kept) piece still uses it
  const used=new Set();scene.traverse(o=>{if(o.geometry)used.add(o.geometry)});take.forEach(o=>{if(!used.has(o.geometry))o.geometry.dispose()})}
-freezeStatic();
-placeCam(true);renderer.compile(scene,camera);$('#load').style.opacity=0;setTimeout(()=>$('#load').remove(),700);requestAnimationFrame(frame);
+RECEP_DESK.then(()=>{freezeStatic();   /* after the reception desk model is in, so it is joined with the rest */
+placeCam(true);renderer.compile(scene,camera);$('#load').style.opacity=0;setTimeout(()=>$('#load').remove(),700);requestAnimationFrame(frame)});
 // test hook: advance the world by hand when the page is in the background
-window.__hosp={P,camS,R,run:s=>{for(let i=0;i<Math.round(s*30);i++)step(1/30);placeCam(true);renderer.render(scene,camera);placeScreens();placeBubbles();drawMap($('#mini'),false)},walkTo:id=>walkTo(R[id]),enter};
+window.__hosp={P,camS,R,run:s=>{for(let i=0;i<Math.round(s*30);i++)step(1/30);placeCam(true);renderer.render(scene,camera);placeScreens();placeBubbles();drawMap($('#mini'),false)},walkTo:id=>walkTo(R[id]),enter,wave:cast=>{const n=NPC.find(m=>m.cast===cast);if(n&&n.p)n.p.wave={t:0}}};
 </script>
 </body>
 </html>
