@@ -1500,12 +1500,24 @@ SPEC.f1.travel=.05;
 const ghostMat=new THREE.MeshBasicMaterial({color:0xfbe9a8,transparent:true,opacity:.25,depthWrite:false});
 const head=new THREE.SpotLight(0xfff1d0,0,80,.5,.6,1.2);head.target.position.set(0,0,24);
 let car,ghost,CS,carId,carReady=false,ckTick=0;const wv=new V3();
+/* speed: a wheel is up to ~20 separate parts (tyre, tread, barrel, spokes, lip, hub, cap, bolts) that all spin together, and the car is drawn twice a frame
+   (picture + shadow), so four wheels cost ~150 drawing jobs. Parts of one wheel that share a material are joined into one mesh: same look, far fewer jobs. */
+function joinGeos(list){const gs=list.map(o=>{o.updateMatrix();const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(o.matrix);return g});
+ const names=Object.keys(gs[0].attributes).sort(),sig=names.join();
+ if(gs.some(g=>Object.keys(g.attributes).sort().join()!==sig||names.some(k=>g.attributes[k].isInterleavedBufferAttribute||g.attributes[k].array.length!==g.attributes[k].count*g.attributes[k].itemSize)))return null;
+ const out=new THREE.BufferGeometry();names.forEach(k=>{const sz=gs[0].attributes[k].itemSize;let n=0;gs.forEach(g=>n+=g.attributes[k].count);const a=new Float32Array(n*sz);let o=0;
+  gs.forEach(g=>{a.set(g.attributes[k].array,o);o+=g.attributes[k].array.length});out.setAttribute(k,new THREE.BufferAttribute(a,sz,gs[0].attributes[k].normalized))});
+ out.computeBoundingSphere();return out}
+function compactWheels(c){(c&&c.wheels||[]).forEach(w=>{const wg=w.w,by=new Map();if(!wg)return;
+ wg.children.slice().forEach(o=>{if(!o.isMesh||o.isSkinnedMesh||o.children.length||Array.isArray(o.material))return;const k=o.material.uuid+'|'+Object.keys(o.geometry.attributes).sort().join()+'|'+o.renderOrder;(by.get(k)||by.set(k,[]).get(k)).push(o)});
+ by.forEach(list=>{if(list.length<2)return;const g=joinGeos(list);if(!g)return;const m=new THREE.Mesh(g,list[0].material);m.castShadow=list.some(o=>o.castShadow);m.receiveShadow=list[0].receiveShadow;m.renderOrder=list[0].renderOrder;wg.add(m);list.forEach(o=>wg.remove(o))})})}
 function setCar(id){if(!SPEC[id])id='f1';if(car){car.dispose?.();scene.remove(car)}if(ghost)scene.remove(ghost);carId=id;CS=SPEC[id];
  car=id==='f1'?makeF1():makeCar(id);car.rotation.order='YXZ';scene.add(car);head.position.set(0,CS.hl[0],CS.hl[1]);car.add(head);car.add(head.target);
  try{head.intensity=tod()!=='day'?2.6*(CS.lamp??1):0}catch(e){}
  // the horn button becomes "Rear up" for horses and "Bellow" for the bulls
  {const hl={horse:'REAR UP',chariot:'REAR UP',cart:'BELLOW'}[id],tH=document.getElementById('tH'),bH=document.getElementById('bHorn');if(tH)tH.textContent=hl||'HORN';if(bH){bH.title=(hl?hl[0]+hl.slice(1).toLowerCase():'Horn')+' (H)';bH.setAttribute('aria-label',bH.title)}}
  ghost=id==='f1'?makeF1({ghost:ghostMat}):makeCar(id,{ghost:ghostMat});ghost.visible=false;scene.add(ghost);
+ compactWheels(car);compactWheels(ghost);
  if(carReady){st.gear=1;st.rpm=CS.idle;wheelTrack.fill(null);car.position.set(st.x,st.y,st.z);car.rotation.set(st.pitch,st.h,st.roll);setView(view,true)}
  if(carReady&&eng)eng.oscs.forEach((o,i)=>o.gn.gain.value=CS.tone[i]);
  car.traverse(o=>{if(o.isMesh)o.castShadow=true});if(typeof applyCfg==='function'&&renderer.shadowMap.enabled)car.traverse(o=>{if(o.material)o.material.needsUpdate=true})}

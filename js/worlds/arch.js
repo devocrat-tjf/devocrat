@@ -120,39 +120,63 @@ DevoMotion.world('arch', api => {
     ScrollTrigger.create({ trigger: sec, scroller: view, start: 'top top', end: 'bottom bottom', onUpdate: s => { prog.p = s.progress; }, onRefresh: s => { prog.p = s.progress; } });
     let alive = true;
     offs.push(() => { alive = false; });
-    import('three').then(THREE => {
+    Promise.all([import('three'), import('three/addons/environments/RoomEnvironment.js').catch(() => null)]).then(([THREE, RE]) => {
       if (!alive) return;
       const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
       renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+      renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+      renderer.shadowMap.enabled = innerWidth >= 700; renderer.shadowMap.type = THREE.PCFSoftShadowMap;   // phones: no shadows, everything else the same
       const scene = new THREE.Scene();
+      // reflections: a soft studio room, so the glass and steel catch light like a real model under lamps
+      if (RE) { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RE.RoomEnvironment(), 0.04).texture; pm.dispose(); }
       const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 200);
       camera.position.set(16, 11.5, 19); camera.lookAt(0, 4.4, 0);
+      scene.add(new THREE.HemisphereLight(0xcfe3ff, 0x0b1d33, 0.7));
+      const sun = new THREE.DirectionalLight(0xfff1dc, 1.6); sun.position.set(9, 16, 7); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+      Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 12, bottom: -4, near: 1, far: 40 }); sun.shadow.bias = -0.0008; sun.shadow.radius = 4; scene.add(sun);
       const grid = new THREE.GridHelper(26, 26, 0x8bbcff, 0x2a5f99); grid.material.transparent = true; grid.material.opacity = 0.55; scene.add(grid);
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), new THREE.ShadowMaterial({ color: 0x02101f, opacity: 0.45 })); ground.rotation.x = -Math.PI / 2; ground.position.y = 0.005; ground.receiveShadow = true; scene.add(ground);
       const building = new THREE.Group(); scene.add(building);
-      const box = (w, h, d, color, op, edge = 0xe8f1ff) => {
-        const g = new THREE.Group(), geo = new THREE.BoxGeometry(w, h, d);
-        g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false })));
-        g.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: edge, transparent: true, opacity: 0.9 })));
+      // materials: concrete slabs, blue-tinted glass, white steel, warm ceiling light; thin blueprint edges stay on top
+      const MAT = {
+        concrete: new THREE.MeshStandardMaterial({ color: 0xd9dee6, roughness: 0.85, metalness: 0 }),
+        plinth: new THREE.MeshStandardMaterial({ color: 0x1c3a5e, roughness: 0.6, metalness: 0.2 }),
+        glass: new THREE.MeshPhysicalMaterial({ color: 0x8bbcff, roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.32, envMapIntensity: 1.6, clearcoat: 1, depthWrite: false, side: THREE.DoubleSide }),
+        steel: new THREE.MeshStandardMaterial({ color: 0xf2f6fb, roughness: 0.3, metalness: 0.75 }),
+      };
+      const edgeM = new THREE.LineBasicMaterial({ color: 0xe8f1ff, transparent: true, opacity: 0.55 });
+      const box = (w, h, d, mat, edges = true) => {
+        const g = new THREE.Group(), geo = new THREE.BoxGeometry(w, h, d), m = new THREE.Mesh(geo, mat);
+        m.castShadow = !mat.transparent; m.receiveShadow = true; g.add(m);
+        if (edges) g.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeM));
         return g;
       };
       const floors = F.map((f, i) => {
-        const fl = new THREE.Group();
-        if (i === 0) { const plinth = box(6.6, 0.5, 4.8, 0x8bbcff, 0.22); plinth.position.y = 0.25; fl.add(plinth); }
-        const slab = box(5.8, 0.16, 4, 0xcfe3ff, 0.25); slab.position.y = i === 0 ? 0.58 : 0.08; fl.add(slab);
-        const glass = box(5.3, 0.92, 3.5, 0x8bbcff, 0.1, 0x8bbcff); glass.position.y = (i === 0 ? 0.58 : 0.08) + 0.54; fl.add(glass);
-        [[-2.6, -1.7], [2.6, -1.7], [-2.6, 1.7], [2.6, 1.7], [0, -1.7], [0, 1.7]].forEach(([x, z]) => { const c = box(0.14, 0.92, 0.14, 0xe8f1ff, 0.6); c.position.set(x, (i === 0 ? 0.58 : 0.08) + 0.54, z); fl.add(c); });
+        const fl = new THREE.Group(), y0 = i === 0 ? 0.58 : 0.08;
+        if (i === 0) { const plinth = box(6.6, 0.5, 4.8, MAT.plinth); plinth.position.y = 0.25; fl.add(plinth); }
+        const slab = box(5.8, 0.16, 4, MAT.concrete); slab.position.y = y0; fl.add(slab);
+        const gm = MAT.glass.clone(); gm.emissive = new THREE.Color(0xff8a2a); gm.emissiveIntensity = 0;   // each floor's own glass, so its windows can glow warm
+        const glass = box(5.3, 0.92, 3.5, gm); glass.position.y = y0 + 0.54; fl.add(glass); fl.userData.glass = gm;
+        [[-2.6, -1.7], [2.6, -1.7], [-2.6, 1.7], [2.6, 1.7], [0, -1.7], [0, 1.7]].forEach(([x, z]) => { const c = box(0.14, 0.92, 0.14, MAT.steel, false); c.position.set(x, y0 + 0.54, z); fl.add(c); });
+        // the floor's own lights: a warm panel under the ceiling that glows through the glass (brighter when its layer is the one being read)
+        const lamp = new THREE.MeshStandardMaterial({ color: 0x0, emissive: 0xffd9a0, emissiveIntensity: 0.6 });
+        const panel = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.8), lamp); panel.rotation.x = Math.PI / 2; panel.position.y = y0 + 0.98; fl.add(panel);   // faces down: seen through the glass, invisible from above
+        const desk = box(2.2, 0.06, 0.8, MAT.concrete, false); desk.position.set(0.6, y0 + 0.4, 0.3); fl.add(desk);   // a little furniture, so each floor reads as a room
+        fl.userData.lamp = lamp;
         if (i === F.length - 1) {
-          const roof = box(5.8, 0.16, 4, 0xcfe3ff, 0.25); roof.position.y = 1.16; fl.add(roof);
-          const tower = box(1.6, 0.7, 1.2, 0x8bbcff, 0.18); tower.position.set(-1.4, 1.6, -0.6); fl.add(tower);
+          const roof = box(5.8, 0.16, 4, MAT.concrete); roof.position.y = 1.16; fl.add(roof);
+          const tower = box(1.6, 0.7, 1.2, MAT.glass); tower.position.set(-1.4, 1.6, -0.6); fl.add(tower);
         }
         fl.userData.base = i === 0 ? 0 : 0.58 + i * 1.08;
         building.add(fl); return fl;
       });
+      let lit = -2, dirty = true;
       const v = new THREE.Vector3();
       const resize = () => { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); prog.s = -1; };
       resize(); addEventListener('resize', resize);
       const stopLoop = loop(() => {
-        if (Math.abs(prog.p - prog.s) < 0.0004) return;
+        if (Math.abs(prog.p - prog.s) < 0.0004 && !dirty) return;
+        dirty = false;
         prog.s += (prog.p - prog.s) * 0.14; if (Math.abs(prog.p - prog.s) < 0.0004) prog.s = prog.p;
         const p = prog.s;
         const e = smooth(clamp((p - 0.3) / 0.4));               // explode amount
@@ -171,6 +195,9 @@ DevoMotion.world('arch', api => {
         });
         const act = e > 0.5 ? Math.min(F.length - 1, Math.floor(clamp((p - 0.55) / 0.4) * F.length)) : -1;
         legend.forEach(li => li.classList.toggle('on', +li.dataset.i === act));
+        if (act !== lit) { lit = act; floors.forEach((fl, i) => {
+          gsap.to(fl.userData.lamp, { emissiveIntensity: act < 0 ? 0.6 : i === act ? 2.6 : 0.25, duration: 0.5, onUpdate: () => { dirty = true; } });
+          gsap.to(fl.userData.glass, { emissiveIntensity: i === act ? 0.9 : 0, opacity: i === act ? 0.55 : 0.32, duration: 0.5 }); }); }
       });
       offs.push(() => {
         stopLoop(); removeEventListener('resize', resize);

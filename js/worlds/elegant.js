@@ -97,7 +97,51 @@ DevoMotion.world('elegant', api => {
   offs.push(() => { view.classList.remove('m-dusk'); Object.keys(PAL.hero).forEach(k => view.style.removeProperty(k)); });
 
   /* ---------- WHOLE PAGE: floating gold dust (A1) ---------- */
-  if (!reduce) {
+  /* 3D version: gold specks at different depths, like dust caught in a camera lens. Near ones are large, soft and translucent with the
+     bright rim of an out-of-focus light; far ones are tiny twinkling sparkles. Depth sets how fast each rises and how far it shifts
+     when you scroll or move the pointer. All drawn by the graphics chip in one go (three.js, already loaded by the site). */
+  let dAlive = true; offs.push(() => { dAlive = false; });
+  const dust3D = () => import('three').then(THREE => {
+    if (!dAlive) return;
+    const cv = own(document.createElement('canvas'), view); cv.className = 'm-dust'; cv.setAttribute('aria-hidden', 'true');
+    const renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: false, powerPreference: 'low-power' });
+    const PR = Math.min(1.5, devicePixelRatio || 1); renderer.setPixelRatio(PR);
+    const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1);
+    const N = innerWidth < 700 ? 70 : 140, pos = new Float32Array(N * 3), seed = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const z = Math.pow(Math.random(), 1.6); pos.set([Math.random(), Math.random(), z], i * 3); seed[i] = Math.random() * 100; }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
+    const U = { uT: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uScroll: { value: 0 }, uMouse: { value: new THREE.Vector2() }, uPR: { value: PR }, uDark: { value: 0 } };
+    const mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, depthTest: false,
+      vertexShader: `attribute float seed;uniform float uT,uScroll,uPR;uniform vec2 uRes,uMouse;varying float vZ,vTw;
+        void main(){float z=position.z;vZ=z;
+          float rise=uT*(10.+z*34.)+uScroll*(.06+z*.5);                                  // near specks rise and scroll faster: depth
+          float H=uRes.y+120.;float y=mod(position.y*H-rise,H)-60.;
+          float x=position.x*uRes.x+sin(uT*.35+seed)*(10.+z*26.)+uMouse.x*z*40.;
+          y+=uMouse.y*z*30.;
+          vTw=.55+.45*sin(uT*(1.2+fract(seed)*2.)+seed*7.);
+          gl_PointSize=mix(2.5,34.,z*z)*uPR;
+          gl_Position=vec4(x/uRes.x*2.-1.,1.-y/uRes.y*2.,0.,1.);}`,
+      fragmentShader: `precision mediump float;uniform float uDark;varying float vZ,vTw;
+        void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;
+          float sparkle=exp(-d*d*7.)*vTw;                                                  // far: a sharp twinkling point
+          float bokeh=smoothstep(1.,.86,d)*(.32+.68*smoothstep(.55,.96,d));               // near: a soft disc with a brighter rim
+          float a=mix(sparkle*.85,bokeh*.22,smoothstep(.25,.75,vZ))*mix(.75,1.25,uDark);
+          vec3 c=mix(vec3(.91,.78,.42),vec3(1.,.9,.62),vTw*(1.-vZ));
+          gl_FragColor=vec4(c,a);}` });
+    scene.add(new THREE.Points(geo, mat));
+    const size = () => { const w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight; renderer.setSize(w, h, false); U.uRes.value.set(w, h); };
+    size(); addEventListener('resize', size);
+    const m = { x: 0, y: 0 }, onMove = e => { m.x = e.clientX / innerWidth - 0.5; m.y = e.clientY / innerHeight - 0.5; };
+    if (finePointer) addEventListener('pointermove', onMove, { passive: true });
+    const stop = loop((dt, now) => {
+      U.uT.value = now / 1000; U.uScroll.value = view.scrollTop; U.uDark.value += ((view.classList.contains('m-dusk') ? 1 : 0) - U.uDark.value) * 0.05;
+      U.uMouse.value.x += (m.x - U.uMouse.value.x) * 0.05; U.uMouse.value.y += (m.y - U.uMouse.value.y) * 0.05;
+      renderer.render(scene, cam);
+    });
+    offs.push(() => { stop(); removeEventListener('resize', size); removeEventListener('pointermove', onMove); geo.dispose(); mat.dispose(); renderer.dispose(); });
+  });
+  if (!reduce) dust3D().catch(() => { view.querySelector('canvas.m-dust')?.remove(); if (dAlive) dust2D(); });
+  function dust2D() {
     const cv = own(document.createElement('canvas'), view); cv.className = 'm-dust'; cv.setAttribute('aria-hidden', 'true');
     const ctx2 = cv.getContext('2d');
     let W = 0, H = 0, dpr = Math.min(2, devicePixelRatio || 1);

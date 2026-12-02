@@ -249,8 +249,59 @@ DevoMotion.world('mandala', api => {
     }));
   }
 
-  /* ---------- WHOLE PAGE: falling petals (A9) ---------- */
-  if (!reduce) {
+  /* ---------- WHOLE PAGE: falling petals (A9) ----------
+     3D version: real curved petals (marigold and rose) that tumble, flutter and catch the light as they turn, drawn by the graphics chip
+     in one go (three.js, already loaded by the site). They sway with a soft breeze, drift with the page as you scroll, and a quick
+     pointer sweep blows nearby petals aside. The flat canvas petals below stay as the fallback. */
+  let pAlive = true; offs.push(() => { pAlive = false; });
+  const petals3D = () => import('three').then(THREE => {
+    if (!pAlive) return;
+    const cv = own(document.createElement('canvas'), view); cv.className = 'm-petals'; cv.setAttribute('aria-hidden', 'true');
+    const renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, powerPreference: 'low-power' });
+    renderer.setPixelRatio(Math.min(1.5, devicePixelRatio || 1)); renderer.outputColorSpace = THREE.SRGBColorSpace;
+    const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, 1, 2000); cam.position.z = 900;
+    scene.add(new THREE.HemisphereLight(0xfff4e0, 0x7a2d1a, 1.6));
+    const sun = new THREE.DirectionalLight(0xffe2a8, 2.2); sun.position.set(-300, 500, 600); scene.add(sun);
+    // one petal: a teardrop, cupped along its length and curled at the tip, with a midrib crease
+    const shape = new THREE.Shape(); shape.moveTo(0, -1); shape.quadraticCurveTo(0.95, -0.1, 0, 1); shape.quadraticCurveTo(-0.95, -0.1, 0, -1);
+    const geo = new THREE.ShapeGeometry(shape, 14), P = geo.attributes.position;
+    for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i); P.setZ(i, -x * x * 0.55 + Math.pow(Math.max(0, y), 2) * 0.35 - Math.abs(x) * 0.08); }
+    geo.computeVertexNormals(); geo.scale(9, 11, 9);
+    const mat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.55, metalness: 0, transparent: true, opacity: 0.92 });
+    const N = innerWidth < 700 ? 14 : 26, mesh = new THREE.InstancedMesh(geo, mat, N); mesh.frustumCulled = false; scene.add(mesh);
+    const COLS = ['#f2a516', '#f7b733', '#e8740c', '#c8391f', '#e45a8a', '#f2a516'].map(c => new THREE.Color(c));
+    let W = 1, H = 1, halfW = 1, halfH = 1;
+    const size = () => { W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight; renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix();
+      halfH = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.position.z; halfW = halfH * cam.aspect; };
+    size(); addEventListener('resize', size);
+    const make = top => ({ x: rnd(-halfW, halfW), y: top ? rnd(-halfH, halfH * 1.2) : halfH + 40, z: rnd(-250, 200), s: rnd(0.8, 1.5), vy: rnd(18, 34), sway: rnd(20, 60), ph: rnd(0, 6.28),
+      rx: rnd(0, 6.28), ry: rnd(0, 6.28), rz: rnd(0, 6.28), sx: rnd(0.6, 1.6), sy: rnd(0.4, 1.2), sz: rnd(-0.6, 0.6), bx: 0, by: 0 });
+    const P3 = Array.from({ length: N }, () => make(true));
+    P3.forEach((p, i) => mesh.setColorAt(i, COLS[i % COLS.length]));
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e3 = new THREE.Euler(), v3 = new THREE.Vector3(), s3 = new THREE.Vector3();
+    let lastScroll = view.scrollTop, mx = -1e4, my = -1e4, mvx = 0, mvy = 0;
+    const onMove = e => { const nx = (e.clientX / W - 0.5) * 2 * halfW, ny = -(e.clientY / H - 0.5) * 2 * halfH; if (mx > -1e3) { mvx = nx - mx; mvy = ny - my; } mx = nx; my = ny; };
+    if (finePointer) addEventListener('pointermove', onMove, { passive: true });
+    const stop = loop((dt, now) => {
+      const t = now / 1000, k = Math.min(dt, 50) / 1000, ds = view.scrollTop - lastScroll; lastScroll = view.scrollTop;
+      const breeze = Math.sin(t * 0.3) * 14;
+      P3.forEach((p, i) => {
+        p.ph += k * 1.1; p.y -= p.vy * k * (1 + Math.abs(Math.sin(p.rx)) * 0.6) - ds * 0.25 * (1 + p.z / 400);   // flat-on petals fall slower: they catch the air
+        // a fast pointer sweep nearby blows the petal aside
+        const dx = p.x - mx, dy = p.y - my, d2 = dx * dx + dy * dy;
+        if (d2 < 140 * 140 && (mvx || mvy)) { p.bx += mvx * 0.06; p.by += mvy * 0.06; p.sz += (Math.random() - 0.5) * 0.4; }
+        p.bx *= 0.95; p.by *= 0.95; p.x += p.bx + (breeze + Math.cos(p.ph) * p.sway) * k; p.y += p.by;
+        p.rx += p.sx * k; p.ry += p.sy * k; p.rz += p.sz * k;
+        if (p.y < -halfH - 60 || p.x < -halfW - 120 || p.x > halfW + 120) Object.assign(p, make(false), { x: rnd(-halfW, halfW) });
+        m4.compose(v3.set(p.x, p.y, p.z), q.setFromEuler(e3.set(p.rx + Math.sin(p.ph * 1.7) * 0.4, p.ry, p.rz)), s3.setScalar(p.s)); mesh.setMatrixAt(i, m4);
+      });
+      mvx *= 0.7; mvy *= 0.7;
+      mesh.instanceMatrix.needsUpdate = true; renderer.render(scene, cam);
+    });
+    offs.push(() => { stop(); removeEventListener('resize', size); removeEventListener('pointermove', onMove); geo.dispose(); mat.dispose(); renderer.dispose(); });
+  });
+  if (!reduce) petals3D().catch(() => { view.querySelector('canvas.m-petals')?.remove(); if (pAlive) petals2D(); });
+  function petals2D() {
     const cv = own(document.createElement('canvas'), view); cv.className = 'm-petals'; cv.setAttribute('aria-hidden', 'true');
     const g = cv.getContext('2d'); const dpr = Math.min(2, devicePixelRatio || 1);
     let W = 0, H = 0;

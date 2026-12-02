@@ -42,6 +42,46 @@ DevoMotion.world('modern', api => {
     if (txt) gsap.to(txt, { y: -110, opacity: 0, ease: 'none', scrollTrigger: st });
     if (obj) gsap.to(obj, { y: -50, scale: 0.9, opacity: 0.25, ease: 'none', scrollTrigger: Object.assign({}, st) });
 
+    /* flowing gradient behind the hero: four soft pools of colour (lavender, mint, violet, sky) drift and blend through a gentle
+       noise warp, and the nearest pool leans toward the pointer. One small shader on the graphics chip (three.js, already loaded
+       by the site), drawn at half resolution, paused while the hero is off screen. If it can't run, the CSS background stays. */
+    if (!reduce && api.loop) {
+      let alive = true; offs.push(() => { alive = false; });
+      import('three').then(THREE => {
+        if (!alive) return;
+        const cv = document.createElement('canvas'); cv.className = 'm-flow'; cv.setAttribute('aria-hidden', 'true'); hero.prepend(cv);
+        const renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: false, powerPreference: 'low-power' }); renderer.setPixelRatio(0.5);
+        const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+        const U = { uT: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uM: { value: new THREE.Vector2(0.75, 0.35) } };
+        const mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false,
+          vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
+          fragmentShader: `precision highp float;varying vec2 vUv;uniform float uT;uniform vec2 uRes,uM;
+            float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+            float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+            void main(){vec2 uv=vUv;float asp=uRes.x/uRes.y;vec2 p=vec2(uv.x*asp,uv.y);
+              p+=vec2(n(p*1.6+uT*.05),n(p*1.6-uT*.04+7.))*.22-.11;                        // soft warp, so the pools melt into each other
+              vec2 c1=vec2((.78+.08*sin(uT*.21))*asp,.72+.08*cos(uT*.17)),c2=vec2((.12+.1*cos(uT*.15))*asp,.38+.12*sin(uT*.19)),
+                   c3=vec2((.52+.14*sin(uT*.11+1.))*asp,.12+.08*sin(uT*.23)),c4=vec2(uM.x*asp,1.-uM.y);
+              float w1=exp(-pow(length(p-c1)*1.15,2.)),w2=exp(-pow(length(p-c2)*1.1,2.)),w3=exp(-pow(length(p-c3)*1.3,2.)),w4=exp(-pow(length(p-c4)*2.2,2.))*.8;
+              vec3 base=vec3(.955,.955,.99);                                                  // a pale lilac wash everywhere, so there are no empty holes
+              vec3 col=mix(base,vec3(.89,.87,1.),w1*.8);                                      // layered, never stronger than the pale tints themselves
+              col=mix(col,vec3(.83,.96,.94),w2*.75);col=mix(col,vec3(.80,.77,1.),w3*.6);col=mix(col,vec3(.80,.89,1.),w4*.7);
+              col+=(h(gl_FragCoord.xy+uT)-.5)*.02;                                            // a whisper of grain, so it never bands
+              gl_FragColor=vec4(col,.92);}` });
+        scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
+        const size = () => { const w = cv.clientWidth || hero.clientWidth, hh = cv.clientHeight || hero.clientHeight; renderer.setSize(w, hh, false); U.uRes.value.set(w, hh); };
+        size(); addEventListener('resize', size);
+        const m = { x: 0.75, y: 0.35 }, onMove = e => { const r = hero.getBoundingClientRect(); m.x = (e.clientX - r.left) / r.width; m.y = (e.clientY - r.top) / r.height; };
+        if (finePointer) hero.addEventListener('pointermove', onMove, { passive: true });
+        const stop = api.loop((dt, now) => {
+          const r = hero.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
+          U.uT.value = now / 1000; U.uM.value.x += (m.x - U.uM.value.x) * 0.03; U.uM.value.y += (m.y - U.uM.value.y) * 0.03;
+          renderer.render(scene, cam);
+        });
+        offs.push(() => { stop(); removeEventListener('resize', size); hero.removeEventListener('pointermove', onMove); mat.dispose(); renderer.dispose(); cv.remove(); });
+      }).catch(() => { hero.querySelector('.m-flow')?.remove(); });
+    }
+
     // the laptop window, phone and tick card build themselves from their parts
     const svg = hero.querySelector('.hart');
     if (svg) {

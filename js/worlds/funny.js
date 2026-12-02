@@ -218,7 +218,29 @@ DevoMotion.world('funny', api => {
     const ringLabel = api.cursor.ring.querySelector('b');
     const p = { x: innerWidth / 2, y: innerHeight / 2 }, v = { x: 0, y: 0 };
     let squash = 0, size = 34;
-    const onDown = e => { if (e.pointerType === 'mouse') squash = 1; };
+    /* jelly body: the outline is 14 springy points instead of a fixed circle. Moving bulges the side you travel toward,
+       a click squishes it, and each point tugs on its neighbours, so the blob wobbles and settles like real jelly. */
+    const JN = 14, jr = new Float32Array(JN), jv = new Float32Array(JN);
+    const jsvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); jsvg.setAttribute('class', 'm-jelly'); jsvg.setAttribute('viewBox', '-60 -60 120 120');
+    jsvg.innerHTML = '<path class="m-jelly-shade"/><path class="m-jelly-body"/><ellipse class="m-jelly-shine" cx="-14" cy="-18" rx="9" ry="5" transform="rotate(-30 -14 -18)"/>';
+    body.prepend(jsvg); blob.classList.add('m-blob-jelly');
+    const jBody = jsvg.querySelector('.m-jelly-body'), jShade = jsvg.querySelector('.m-jelly-shade');
+    const jPath = (dx = 0, dy = 0) => { const P = []; for (let i = 0; i < JN; i++) { const a = i / JN * Math.PI * 2, r = 46 * (1 + jr[i]); P.push([Math.cos(a) * r + dx, Math.sin(a) * r + dy]); }
+      let d = ''; for (let i = 0; i < JN; i++) { const p0 = P[(i - 1 + JN) % JN], p1 = P[i], p2 = P[(i + 1) % JN], p3 = P[(i + 2) % JN];   // smooth curve through every point
+        if (!i) d += `M${p1[0].toFixed(1)} ${p1[1].toFixed(1)}`;
+        d += `C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`; }
+      return d + 'Z'; };
+    const jelly = (vx, vy, ang) => {
+      const sp = Math.min(30, Math.hypot(vx, vy)), dir = Math.atan2(vy, vx) - ang * Math.PI / 180;   // travel direction, in the blob's own turned frame
+      for (let i = 0; i < JN; i++) {
+        const a = i / JN * Math.PI * 2, face = Math.cos(a - dir);
+        const pull = face * sp * 0.004 + (jr[(i + 1) % JN] + jr[(i - 1 + JN) % JN] - 2 * jr[i]) * 0.35;   // bulge forward + neighbours' tug
+        jv[i] = (jv[i] + pull - jr[i] * 0.18) * 0.84; jr[i] = Math.max(-0.35, Math.min(0.35, jr[i] + jv[i]));
+      }
+      jShade.setAttribute('d', jPath(3, 3)); jBody.setAttribute('d', jPath());
+    };
+    const jiggle = () => { for (let i = 0; i < JN; i++) jv[i] += (i % 2 ? -1 : 1) * 0.09 + (Math.random() - 0.5) * 0.08; };
+    const onDown = e => { if (e.pointerType === 'mouse') { squash = 1; jiggle(); } };
     addEventListener('pointerdown', onDown); offs.push(() => removeEventListener('pointerdown', onDown));
     offs.push(api.cursor.onMove(pos => {
       // spring towards the pointer: wobbly, but never far behind
@@ -233,6 +255,7 @@ DevoMotion.world('funny', api => {
       blob.style.transform = `translate3d(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px,0) rotate(${ang.toFixed(1)}deg) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
       body.style.width = body.style.height = size.toFixed(1) + 'px'; body.style.margin = (-size / 2).toFixed(1) + 'px';
       body.style.transform = `rotate(${(-ang).toFixed(1)}deg)`;
+      jelly(v.x, v.y, 0);
       const lx = Math.max(-3, Math.min(3, (pos.x - p.x) * 0.3 + v.x * 0.5)), ly = Math.max(-3, Math.min(3, (pos.y - p.y) * 0.3 + v.y * 0.5));
       pupils.forEach(b => { b.style.transform = `translate(${lx.toFixed(1)}px,${ly.toFixed(1)}px)`; });
       blob.classList.toggle('m-blob-hover', hover || lab);

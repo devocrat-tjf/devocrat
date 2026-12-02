@@ -1027,7 +1027,7 @@ api.afterProto=()=>{if(!(mode==='focus'&&focus==='prototypes'))return;if(!brew){
   setTimeout(()=>$('#dive').classList.remove('on'),120)},560)};
 
 /* ---------- pointer: drag to look, click objects ---------- */
-const cv=$('#gl'),ray=new THREE.Raycaster(),mv=new THREE.Vector2();let drag=null,pinch=null;const ptrs=new Map();
+const cv=$('#gl'),ray=new THREE.Raycaster(),mv=new THREE.Vector2();if(ray.layers)ray.layers.enableAll();   /* also finds the joined furniture's originals (kept on a hidden layer) */let drag=null,pinch=null;const ptrs=new Map();
 function pick(cx,cy,list){mv.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(mv,camera);const h=ray.intersectObjects(list,false)[0];return h&&h.object}
 cv.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});cv.setPointerCapture(e.pointerId);
  if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),f:fovZ};drag=null}else drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,moved:0,t:performance.now()}});
@@ -1084,7 +1084,7 @@ function step(fixedDt){if(paused)return;let dt,t;if(fixedDt){tFix+=fixedDt;dt=fi
  steam.forEach((s,i)=>{const on=boiling>.15;s.s.visible=on;if(!on)return;const life=(t*.45+s.ph)%1;s.s.position.set(PAN_K.x+Math.sin(t*.8+i)*.05*life,PAN_K.y+.03+life*.55,PAN_K.z+Math.cos(t*.7+i)*.04*life);const sc=.08+life*.38;s.s.scale.set(sc,sc,1);s.s.material.opacity=(1-life)*.62*Math.min(1,boiling*2)});
  flowers.forEach((f,i)=>{f.position.y=.53+Math.sin(t*1.4+i)*.004});
  clocheK=lerp(clocheK,clocheT,.06);cloche.position.y=.815+clocheK*.42;cloche.position.x=-clocheK*.12;cloche.rotation.z=clocheK*.5;
- renderer.render(scene,camera);
+ renderer.render(scene,camera);still&&still.check();   /* the render has just brought every piece's position up to date */
  // dots
  if(mode==='home'){HOT.forEach(h=>{const s=toScreen(DOTP[h.id]),d=dotEls[h.id];d.style.visibility=s.ok?'visible':'hidden';place(d,s.x,s.y)})}
  if(!$('#tags').hidden){const tall=innerWidth<innerHeight;$$('#tags [data-jar]').forEach(b=>{const i=jars.findIndex(q=>q.id===b.dataset.jar),j=jars[i],up=tall&&i>=5;tmp.copy(j.g.position).applyMatrix4(kit.matrixWorld);tmp.y+=up?.33:-.05;const s=toScreen(tmp);
@@ -1095,6 +1095,27 @@ function step(fixedDt){if(paused)return;let dt,t;if(fixedDt){tFix+=fixedDt;dt=fi
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;if(focus)setShiftFor(focus);camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 lbar.style.width='100%';
+/* ---------- speed: join the still furniture ----------
+   The room is ~770 separate pieces and each one is a separate drawing job for the graphics chip, twice (picture + shadow): ~900 jobs a frame.
+   Pieces that share a material are joined into one mesh per small patch of the room. The originals stay where they are, only moved to a hidden
+   layer (so clicks and hover names still find them). Every frame the originals are checked: if one moves, hides, or swaps its material
+   (a lid lifting, steam, the coffee pan), its whole batch is undone and the originals draw again. ?merge=0 turns this off to compare. */
+const HIDE=31;let still=null;
+function freezeStill(root){if(new URLSearchParams(location.search).get('merge')==='0')return null;
+ root.updateMatrixWorld(true);const vis=o=>{for(let a=o;a;a=a.parent)if(!a.visible)return false;return true},groups=new Map();
+ root.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||Array.isArray(o.material)||o.morphTargetInfluences||!o.geometry.isBufferGeometry||!(o.layers.mask&1)||!vis(o))return;
+  const m=o.material,g=o.geometry;if((m.transparent&&m.depthWrite)||m.alphaTest)return;const p=new V3().setFromMatrixPosition(o.matrixWorld);
+  const k=[m.uuid,Object.keys(g.attributes).sort().join(),!!g.index,o.castShadow,o.receiveShadow,o.renderOrder,Math.floor(p.x/3),Math.floor(p.y/3),Math.floor(p.z/3)].join('|');
+  (groups.get(k)||groups.set(k,[]).get(k)).push(o)});
+ const batches=[];groups.forEach(list=>{if(list.length<2)return;const geos=list.map(o=>{const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(o.matrixWorld);g.groups=[];return g});
+  const names=Object.keys(geos[0].attributes);if(geos.some(g=>names.some(n=>!g.attributes[n]||g.attributes[n].isInterleavedBufferAttribute||g.attributes[n].array.length!==g.attributes[n].count*g.attributes[n].itemSize)))return;
+  const out=new THREE.BufferGeometry();names.forEach(n=>{const sz=geos[0].attributes[n].itemSize;let len=0;geos.forEach(g=>len+=g.attributes[n].array.length);const a=new Float32Array(len);let off=0;geos.forEach(g=>{a.set(g.attributes[n].array,off);off+=g.attributes[n].array.length});out.setAttribute(n,new THREE.BufferAttribute(a,sz,geos[0].attributes[n].normalized))});
+  out.computeBoundingSphere();const o0=list[0],mesh=new THREE.Mesh(out,o0.material);mesh.castShadow=o0.castShadow;mesh.receiveShadow=o0.receiveShadow;mesh.renderOrder=o0.renderOrder;mesh.matrixAutoUpdate=false;root.add(mesh);
+  batches.push({mesh,items:list.map(o=>({o,mat:o.material,geo:o.geometry,par:o.parent,mw:Float32Array.from(o.matrixWorld.elements)}))});list.forEach(o=>o.layers.set(HIDE))});
+ const undo=b=>{b.mesh.parent&&b.mesh.parent.remove(b.mesh);b.mesh.geometry.dispose();b.items.forEach(({o})=>o.layers.set(0));b.done=true};
+ const changed=it=>{const o=it.o;if(o.material!==it.mat||o.geometry!==it.geo||o.parent!==it.par||!vis(o))return true;const e=o.matrixWorld.elements;for(let i=0;i<16;i++)if(Math.abs(e[i]-it.mw[i])>1e-5)return true;return false};
+ return {batches,check(){for(const b of batches)if(!b.done&&b.items.some(changed))undo(b)}}}
+still=freezeStill(scene);
 frame();
 // ready: enter the room
 const en=$('#enter'),em=$('#enterMute');en.disabled=em.disabled=false;en.textContent='♪ Enter with music';en.focus();

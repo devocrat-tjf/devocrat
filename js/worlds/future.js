@@ -117,7 +117,54 @@ DevoMotion.world('future', api => {
     if (h) intro.from(h, { opacity: 0, y: 30, filter: 'blur(12px)', duration: 0.9, ease: 'power3.out', clearProps: 'filter' }, 0.15);
     if (lead) intro.from(lead, { opacity: 0, y: 14, duration: 0.7 }, 0.5);
     if (obj) intro.from(obj, { opacity: 0, scale: 0.85, duration: 1.2, ease: 'power3.out' }, 0.2);
-    if (!reduce) {
+    // WebGL aurora: soft curtains of light made from layered noise, with fine vertical rays, bending a little toward the pointer.
+    // three.js is the copy the universe already loaded (no extra download). Falls back to the 2D bands below if WebGL is missing.
+    const aurora3D = () => import('three').then(THREE => {
+      if (!alive) return;
+      const cv = document.createElement('canvas'); cv.className = 'm-aurora m-aurora-gl'; cv.setAttribute('aria-hidden', 'true'); hero.prepend(cv);
+      const renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: false, premultipliedAlpha: true, powerPreference: 'low-power' });
+      renderer.setPixelRatio(0.5);   // soft light needs no detail: half resolution is plenty and cheap
+      const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+      const U = { uT: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uMouse: { value: new THREE.Vector2(0.5, 0.5) }, uDay: { value: 0 } };
+      const mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false,
+        vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
+        fragmentShader: `precision highp float;varying vec2 vUv;uniform float uT,uDay;uniform vec2 uRes,uMouse;
+          float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+          float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+          float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
+          vec3 curtain(vec2 uv,float base,float sp,float ph,vec3 col){
+            float x=uv.x*uRes.x/uRes.y;
+            float bend=(uMouse.x-.5)*.18*exp(-pow((uv.x-uMouse.x)*2.2,2.));          // the curtain leans toward the pointer
+            float y=base+(fbm(vec2(x*.9+ph,uT*sp))-.5)*.42+bend;
+            float d=uv.y-y;
+            float body=exp(-max(d,0.)*5.)*smoothstep(-.06,.03,d);                      // soft lower edge, long fade upward
+            float rays=.55+.45*fbm(vec2(x*28.+ph*3.,uT*sp*2.5));                       // fine vertical rays
+            float flick=.75+.25*n(vec2(x*3.+uT*.7,ph));
+            return col*body*rays*flick;}
+          void main(){vec2 uv=vUv;vec3 c=vec3(0.);
+            c+=curtain(uv,.71,.06,0.,vec3(0.,.9,1.));                                     // curtains hang high in the sky, above the words
+            c+=curtain(uv,.63,.05,3.1,vec3(.13,1.,.66))*.8;
+            c+=curtain(uv,.80,.04,6.3,vec3(1.,.17,.84))*.55;
+            c+=curtain(uv,.56,.07,9.7,vec3(.42,.36,1.))*.5;
+            c*=.72*smoothstep(1.,.82,uv.y)*smoothstep(.32,.66,uv.y);                    // gentle, and fading out before the text block
+            float a=clamp(max(c.r,max(c.g,c.b)),0.,1.);
+            gl_FragColor=vec4(mix(c,c*.8,uDay),a);}` });
+      scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
+      const size = () => { const w = cv.clientWidth || hero.clientWidth, hh = cv.clientHeight || hero.clientHeight; renderer.setSize(w, hh, false); U.uRes.value.set(w, hh); };
+      size(); addEventListener('resize', size);
+      const mx = { x: 0.5, y: 0.5 }, onMove = e => { const r = hero.getBoundingClientRect(); mx.x = clamp((e.clientX - r.left) / r.width); mx.y = clamp((e.clientY - r.top) / r.height); };
+      hero.addEventListener('pointermove', onMove, { passive: true });
+      const stop = loop((dt, now) => {
+        const r = hero.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
+        U.uT.value = now / 1000; U.uDay.value = view.classList.contains('m-day') ? 1 : 0;
+        U.uMouse.value.x += (mx.x - U.uMouse.value.x) * 0.04; U.uMouse.value.y += (mx.y - U.uMouse.value.y) * 0.04;
+        renderer.render(scene, cam);
+      });
+      offs.push(() => { stop(); removeEventListener('resize', size); hero.removeEventListener('pointermove', onMove); mat.dispose(); renderer.dispose(); cv.remove(); });
+    });
+    let alive = true; offs.push(() => { alive = false; });
+    if (!reduce) aurora3D().catch(() => { hero.querySelector('.m-aurora-gl')?.remove(); if (alive) aurora2D(); });
+    function aurora2D() {
       const cv = document.createElement('canvas'); cv.className = 'm-aurora'; cv.setAttribute('aria-hidden', 'true'); hero.prepend(cv);
       const g = cv.getContext('2d');
       const size = () => { cv.width = Math.max(1, Math.round(cv.clientWidth / 4)); cv.height = Math.max(1, Math.round(cv.clientHeight / 4)); };
@@ -260,24 +307,64 @@ DevoMotion.world('future', api => {
     const sec = document.createElement('section'); sec.className = 'wsection m-warp'; sec.id = 'warp';
     sec.innerHTML = `<div class="m-warp-stick"><canvas aria-hidden="true"></canvas><div class="m-warp-text"><div class="kicker">${C.warp.kicker}</div><h2>${C.warp.title}</h2><p class="wsub">${C.warp.text}</p></div><div class="m-warp-read" aria-hidden="true">WARP <b>1.0</b></div><div class="m-warp-flash"></div></div>`;
     about.before(sec);
-    const cv = sec.querySelector('canvas'), g = cv.getContext('2d'), read = sec.querySelector('.m-warp-read b'), wflash = sec.querySelector('.m-warp-flash');
+    const cv = sec.querySelector('canvas'), read = sec.querySelector('.m-warp-read b'), wflash = sec.querySelector('.m-warp-flash');
     const h2 = sec.querySelector('h2'); h2.classList.add('m-glitch'); h2.dataset.text = h2.textContent;
+    let speed = 0.002, prog = 0, jumped = false, kick = 0;
+    ScrollTrigger.create({ trigger: sec, scroller: view, start: 'top top', end: 'bottom bottom', onUpdate: s => {
+      prog = s.progress;
+      if (prog > 0.82 && !jumped) { jumped = true; kick = 1; gsap.fromTo(wflash, { opacity: 0.9 }, { opacity: 0, duration: 0.9 }); sfx.sweep(); }
+      if (prog < 0.6) jumped = false;
+    } });
+    const warpSpeed = () => { const v = Math.abs((api.lenis && api.lenis.velocity) || 0); speed += (0.0015 + v * 0.0009 + prog * 0.01 - speed) * 0.06; read.textContent = (1 + speed * 600).toFixed(1); return speed; };
+    const onScreen = () => { const r = sec.getBoundingClientRect(); return !(r.bottom < 0 || r.top > innerHeight); };
+    let alive = true; offs.push(() => { alive = false; });
+    /* 3D: you fly down a tube of light. Each streak is a thin glowing bar on the tube wall; the faster you go, the longer it stretches.
+       Streaks brighten as they pass, the tube slowly turns, the view leans toward the pointer and the field of view kicks out at the jump. */
+    const warp3D = () => import('three').then(THREE => {
+      if (!alive) return;
+      const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(1.5, devicePixelRatio || 1)); renderer.setClearColor(0x05060f, 1);
+      const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0x05060f, 30, 120);
+      const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 160);
+      const N = innerWidth < 700 ? 600 : 1100, LEN = 120;
+      const geo = new THREE.BoxGeometry(0.05, 0.05, 1);
+      const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+      const bars = new THREE.InstancedMesh(geo, mat, N); bars.frustumCulled = false; scene.add(bars);
+      const palette = [new THREE.Color(0x00e5ff), new THREE.Color(0x00e5ff), new THREE.Color(0xffffff), new THREE.Color(0xff2bd6), new THREE.Color(0x6a5bff)];
+      const S = Array.from({ length: N }, () => ({ a: Math.random() * Math.PI * 2, r: 3 + Math.random() * 9, z: -Math.random() * LEN, base: palette[Math.floor(Math.random() * palette.length)] }));
+      const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p3 = new THREE.Vector3(), s3 = new THREE.Vector3(), col = new THREE.Color();
+      const tube = new THREE.Group(); scene.add(tube); tube.add(bars);
+      const size = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
+      size(); addEventListener('resize', size);
+      const ptr = { x: 0, y: 0 }, onMove = e => { ptr.x = e.clientX / innerWidth - 0.5; ptr.y = e.clientY / innerHeight - 0.5; };
+      if (finePointer) sec.addEventListener('pointermove', onMove, { passive: true });
+      const stop = loop(dt => {
+        if (!onScreen()) return;
+        const sp = warpSpeed(), move = sp * dt * 2.2, stretch = 0.6 + sp * 900;
+        kick *= 0.94; camera.fov = 70 + Math.min(40, sp * 2200) + kick * 30; camera.updateProjectionMatrix();
+        camera.position.x += (ptr.x * 2.2 - camera.position.x) * 0.05; camera.position.y += (-ptr.y * 1.6 - camera.position.y) * 0.05; camera.lookAt(0, 0, -60);
+        tube.rotation.z += dt * 0.00008 + sp * 0.02;
+        for (let i = 0; i < N; i++) {
+          const s = S[i]; s.z += move;
+          if (s.z > 4) { s.z -= LEN; s.a = Math.random() * Math.PI * 2; s.r = 3 + Math.random() * 9; }
+          p3.set(Math.cos(s.a) * s.r, Math.sin(s.a) * s.r, s.z - stretch / 2); s3.set(1, 1, stretch); m4.compose(p3, q4, s3); bars.setMatrixAt(i, m4);
+          const near = clamp(1 + s.z / LEN); col.copy(s.base).multiplyScalar(0.15 + near * near * 1.4); bars.setColorAt(i, col);
+        }
+        bars.instanceMatrix.needsUpdate = true; bars.instanceColor.needsUpdate = true;
+        renderer.render(scene, camera);
+      });
+      offs.push(() => { stop(); removeEventListener('resize', size); sec.removeEventListener('pointermove', onMove); geo.dispose(); mat.dispose(); renderer.dispose(); });
+    });
+    if (!reduce) warp3D().catch(() => { if (alive) warp2D(); }); else warp2D();
+    function warp2D() {
+    const g = cv.getContext('2d');
     let W = 0, H = 0; const dpr = Math.min(2, devicePixelRatio || 1);
     const size = () => { W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); };
     size(); addEventListener('resize', size); offs.push(() => removeEventListener('resize', size));
     const stars = Array.from({ length: 420 }, () => ({ x: rnd(-1, 1), y: rnd(-1, 1), z: rnd(0.05, 1), c: Math.random() < 0.15 ? MAG : Math.random() < 0.4 ? CYAN : '#ffffff' }));
-    let speed = 0.002, prog = 0, jumped = false;
-    ScrollTrigger.create({ trigger: sec, scroller: view, start: 'top top', end: 'bottom bottom', onUpdate: s => {
-      prog = s.progress;
-      if (prog > 0.82 && !jumped) { jumped = true; gsap.fromTo(wflash, { opacity: 0.9 }, { opacity: 0, duration: 0.9 }); sfx.sweep(); }
-      if (prog < 0.6) jumped = false;
-    } });
     offs.push(loop(dt => {
-      const r = sec.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
-      const v = Math.abs((api.lenis && api.lenis.velocity) || 0);
-      const target = 0.0015 + v * 0.0009 + prog * 0.01;
-      speed += (target - speed) * 0.06;
-      read.textContent = (1 + speed * 600).toFixed(1);
+      if (!onScreen()) return;
+      warpSpeed();
       g.fillStyle = 'rgba(5,6,15,0.55)'; g.fillRect(0, 0, W, H);
       const cx = W / 2, cy = H / 2, F = Math.max(W, H) * 0.6;
       g.lineCap = 'round';
@@ -290,6 +377,7 @@ DevoMotion.world('future', api => {
       });
       g.globalAlpha = 1;
     }));
+    }
   }
 
   /* ---------- DISCUSS: RGB-split team photos (D3) ---------- */

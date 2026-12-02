@@ -131,15 +131,48 @@ DevoMotion.world('salon', api => {
   const colors = SHAPES.map(s => s[2]);
   const sections = SHAPES.map(s => s[0] === 'hero' ? hero : view.querySelector('#' + s[0]));
   const smooth = x => x * x * (3 - 2 * x);
+  /* 3D version of the shape: the same outline, extruded into a thick glossy pearl piece with rounded edges, a soft rainbow sheen
+     and studio reflections, slowly turning in the light. Rebuilt only when the outline changes (as you scroll). three.js is the copy
+     the site already loaded. The flat gradient fill is the fallback; the gold outline and the name stay on top either way. */
+  let pearl = null, sAlive = true; offs.push(() => { sAlive = false; });
+  if (!reduce) Promise.all([import('three'), import('three/addons/environments/RoomEnvironment.js').catch(() => null)]).then(([THREE, RE]) => {
+    if (!sAlive) return;
+    const cv = document.createElement('canvas'); cv.className = 'm-morph-gl'; morph.prepend(cv);
+    const renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, powerPreference: 'low-power' });
+    renderer.setPixelRatio(Math.min(1.5, devicePixelRatio || 1)); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    const scene = new THREE.Scene();
+    if (RE) { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RE.RoomEnvironment(), 0.04).texture; pm.dispose(); }
+    const key = new THREE.DirectionalLight(0xfff0f4, 1.4); key.position.set(-120, 200, 300); scene.add(key);
+    const cam = new THREE.PerspectiveCamera(30, 1, 10, 2000); cam.position.z = 410;   // 220 units fill the box, like the SVG's viewBox
+    const mat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(ROSE), roughness: 0.22, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.12,
+      iridescence: 0.55, iridescenceIOR: 1.35, sheen: 0.6, sheenColor: new THREE.Color('#fff0f5'), transparent: true, opacity: 0.72 });
+    const spin = new THREE.Group(), piece = new THREE.Mesh(new THREE.BufferGeometry(), mat); spin.add(piece); scene.add(spin);
+    const size = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+    size(); addEventListener('resize', size);
+    const tint = new THREE.Color();
+    pearl = {
+      shape(pts, col, rot) {   // pts in the 200×200 box (y down); centred on 100,100 and flipped for 3D
+        const s = new THREE.Shape(); pts.forEach(([x, y], k) => k ? s.lineTo(x - 100, 100 - y) : s.moveTo(x - 100, 100 - y)); s.closePath();
+        const g = new THREE.ExtrudeGeometry(s, { depth: 10, bevelEnabled: true, bevelThickness: 7, bevelSize: 6, bevelSegments: 4, curveSegments: 1 }); g.translate(0, 0, -5);
+        piece.geometry.dispose(); piece.geometry = g; mat.color.copy(tint.set(col)); spin.rotation.z = -rot * Math.PI / 180;
+      },
+    };
+    morph.classList.add('m-morph-3d');
+    draw(drawn < 0 ? fNow : drawn);
+    const stop = loop((dt, now) => { const t = now / 1000; piece.rotation.y = Math.sin(t * 0.45) * 0.42; piece.rotation.x = Math.sin(t * 0.31) * 0.16; renderer.render(scene, cam); });
+    offs.push(() => { stop(); removeEventListener('resize', size); piece.geometry.dispose(); mat.dispose(); renderer.dispose(); pearl = null; });
+  }).catch(() => { morph.querySelector('.m-morph-gl')?.remove(); morph.classList.remove('m-morph-3d'); });
   const draw = f => {
     const i = Math.min(shapes.length - 1, Math.floor(f)), j = Math.min(shapes.length - 1, i + 1), t = smooth(f - i);
     const A = shapes[i], B = shapes[j];
-    let d = '';
-    for (let k = 0; k < N; k++) d += (k ? 'L' : 'M') + (A[k][0] + (B[k][0] - A[k][0]) * t).toFixed(1) + ' ' + (A[k][1] + (B[k][1] - A[k][1]) * t).toFixed(1);
+    let d = ''; const pts = [];
+    for (let k = 0; k < N; k++) { const x = A[k][0] + (B[k][0] - A[k][0]) * t, y = A[k][1] + (B[k][1] - A[k][1]) * t; pts.push([x, y]); d += (k ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); }
     d += 'Z';
     mFill.setAttribute('d', d); mLine.setAttribute('d', d);
-    mStop.setAttribute('stop-color', gsap.utils.interpolate(colors[i], colors[j], t));
+    const col = gsap.utils.interpolate(colors[i], colors[j], t);
+    mStop.setAttribute('stop-color', col);
     mSvg.style.transform = `rotate(${(f * 24 - 12).toFixed(2)}deg)`;
+    if (pearl) pearl.shape(pts, col, f * 24 - 12);
     const n = Math.round(f); if (mName.dataset.n !== String(n)) { mName.dataset.n = n; mName.textContent = NAMES[n] || ''; }
   };
   // where we are: a float "section index" (2.4 = 40% of the way from offers to lab)

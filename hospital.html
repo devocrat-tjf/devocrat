@@ -923,6 +923,7 @@ function collide(){for(const c of colliders){if(!c.on)continue;const nx=clamp(P.
 const inRoom=(x,z)=>ROOMS.find(r=>r.id!=='corridor'&&x>r.x1&&x<r.x2&&z>r.z1&&z<r.z2)||R.corridor;
 let curRoom=null,roomT;
 function showRoom(r){const e=$('#room');e.querySelector('b').textContent=r.name;const s=e.querySelector('span');s.textContent=r.sub;if(/DEVOCRAT/.test(r.sub))s.innerHTML=r.sub.replace('DEVOCRAT','<span class="wm dark"><span class="d">DEV</span><span class="o">OCRAT</span></span>');s.hidden=!r.sub;s.style.background=r.col;e.classList.add('show');clearTimeout(roomT);roomT=setTimeout(()=>e.classList.remove('show'),3200);chime()}
+const _vpM=new THREE.Matrix4(),_vFr=new THREE.Frustum(),_vSp=new THREE.Sphere(new V3(),1.4);
 function step(dt){clock+=dt;
  // input → wanted motion
  let fwd=0,turn=0,run=keys.shift;fwd+=(keys.arrowup||keys.w?1:0)-(keys.arrowdown||keys.s?1:0);turn+=(keys.arrowleft||keys.a?1:0)-(keys.arrowright||keys.d?1:0);
@@ -947,7 +948,11 @@ function step(dt){clock+=dt;
  me.position.set(P.x,0,P.z);me.rotation.y=P.h;
  // only people you could see are drawn and animated: those in your room, or near you while you are in the corridor (glass doors)
  const here=curRoom?curRoom.id:'reception';
- NPC.forEach(n=>{const r=n.room||(n.room=inRoom(n.x,n.z).id),d=Math.hypot(P.x-n.x,P.z-n.z),see=r===here||(d<13&&(here==='corridor'||r==='corridor'))||d<5;
+ // …and of those, only the ones inside the camera's view: a 1.4 m ball round each person (room for a raised arm, a shadow beside them) is tested against
+ // what the camera sees. three.js can't do this itself for animated people (it would judge them by their T-pose), which is why it is switched off for them.
+ camera.updateMatrixWorld();_vpM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);_vFr.setFromProjectionMatrix(_vpM);
+ NPC.forEach(n=>{const r=n.room||(n.room=inRoom(n.x,n.z).id),d=Math.hypot(P.x-n.x,P.z-n.z);let see=r===here||(d<13&&(here==='corridor'||r==='corridor'))||d<5;
+  if(see&&d>2){_vSp.center.set(n.x,(n.lift||0)+.9,n.z);see=_vFr.intersectsSphere(_vSp)}   /* right beside you: always drawn (the camera swings fast there) */
   const o=n.p?n.p.o:n.f;o.visible=see;if(!see)return;n.p?tickNPC(n,dt):animFig(n.f,dt,0)});
  // camera: follows behind, eases round when walking (unless the visitor has been looking around), never through a wall
  if(P.speed>.3&&clock-camS.lastDrag>1.6){let dy=((P.h-camS.yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;camS.yaw+=dy*Math.min(1,dt*1.8)}}
@@ -1198,6 +1203,33 @@ function enter(sound){soundOn=sound;store.set('sound',sound);soundUI();makeMe();
 $('#bEnterS').onclick=()=>enter(true);$('#bEnterM').onclick=()=>enter(false);
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth<innerHeight?72:60;camera.updateProjectionMatrix();if(work)fitWorkCam()}addEventListener('resize',resize);resize();
 let last=performance.now();function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);ambTick();placeCam(false);renderer.render(scene,camera);placeScreens();placeBubbles();drawMap($('#mini'),false);requestAnimationFrame(frame)}
+/* ================= speed: join the still scenery =================
+   The building is ~2,500 separate pieces, and each piece is a separate drawing job for the graphics chip every frame (1,300+), which is what makes phones struggle.
+   Pieces that never move or hide are joined into one mesh per material, per 6 m patch of floor (patches out of view are still skipped).
+   Kept separate: the doors, the people, each lab desk's laptop and phone, see-through things and anything with its own draw order.
+   Colours, glows and screen pictures still change as before (the joined mesh shares the same material). ?merge=0 turns this off to compare. */
+function freezeStatic(){const BU=THREE.BufferGeometryUtils;if(!BU||!BU.mergeBufferGeometries||new URLSearchParams(location.search).get('merge')==='0')return;
+ const keep=new Set(),keepTree=o=>o&&o.isObject3D&&o.traverse(x=>keep.add(x));
+ doors.forEach(d=>{keepTree(d.L);keepTree(d.R)});NPC.forEach(n=>{keepTree(n.f);n.p&&keepTree(n.p.o)});LAB.forEach(d=>{keepTree(d.laptop);keepTree(d.phone)});if(typeof me!=='undefined')keepTree(me);
+ // many pieces were given their own copy of a material that looks exactly like another one (same colour, finish, picture); those count as one,
+ // so the pieces can be joined. Safe here because no material in the hospital is changed after it is built.
+ const SKIP={uuid:1,id:1,name:1,version:1,userData:1,type:0},canon=new Map(),mKey=m=>{let s=m.type;for(const k in m){if(SKIP[k]||k[0]==='_'||typeof m[k]==='function')continue;const v=m[k];
+   s+='|'+k+':'+(v&&v.isColor?v.getHex():v&&v.isTexture?v.uuid:v&&v.isVector2?v.x+','+v.y:typeof v==='object'?(v?'o':'n'):v)}return s},
+  same=m=>{if(Object.prototype.hasOwnProperty.call(m,'onBeforeCompile'))return m;   /* a material with its own shader tweak stays itself */const k=mKey(m);return canon.get(k)||(canon.set(k,m),m)};
+ scene.updateMatrixWorld(true);const groups=new Map(),take=[];
+ scene.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||keep.has(o)||Array.isArray(o.material)||!o.visible||o.morphTargetInfluences)return;
+  const m0=o.material;if((m0.transparent&&m0.depthWrite)||m0.alphaTest||!o.geometry.isBufferGeometry)return;   /* see-through glass that hides what is behind it keeps its own sorting; flat decals (soft shadows, glows) are fine */
+  let v=true;o.traverseAncestors(a=>{if(!a.visible)v=false});if(!v)return;
+  const g=o.geometry,attrs=Object.keys(g.attributes).sort().join();if(g.morphAttributes&&Object.keys(g.morphAttributes).length)return;
+  const m=same(m0),p=new V3().setFromMatrixPosition(o.matrixWorld),k=[m.uuid,attrs,!!g.index,o.castShadow,o.receiveShadow,o.renderOrder,Math.floor(p.x/6),Math.floor(p.z/6)].join('|');
+  (groups.get(k)||groups.set(k,[]).get(k)).push([o,m])});
+ groups.forEach(list=>{if(list.length<2)return;const geos=list.map(([o])=>{const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);g.groups=[];return g});
+  const merged=BU.mergeBufferGeometries(geos,false);geos.forEach(g=>g.dispose());if(!merged)return;merged.computeBoundingSphere();const [o0,m]=list[0];
+  const mesh=new THREE.Mesh(merged,m);mesh.castShadow=o0.castShadow;mesh.receiveShadow=o0.receiveShadow;mesh.renderOrder=o0.renderOrder;mesh.matrixAutoUpdate=false;mesh.name='still';scene.add(mesh);take.push(...list.map(x=>x[0]))});
+ take.forEach(o=>{o.parent&&o.parent.remove(o)});
+ // the originals' own geometry is freed unless another (kept) piece still uses it
+ const used=new Set();scene.traverse(o=>{if(o.geometry)used.add(o.geometry)});take.forEach(o=>{if(!used.has(o.geometry))o.geometry.dispose()})}
+freezeStatic();
 placeCam(true);renderer.compile(scene,camera);$('#load').style.opacity=0;setTimeout(()=>$('#load').remove(),700);requestAnimationFrame(frame);
 // test hook: advance the world by hand when the page is in the background
 window.__hosp={P,camS,R,run:s=>{for(let i=0;i<Math.round(s*30);i++)step(1/30);placeCam(true);renderer.render(scene,camera);placeScreens();placeBubbles();drawMap($('#mini'),false)},walkTo:id=>walkTo(R[id]),enter};

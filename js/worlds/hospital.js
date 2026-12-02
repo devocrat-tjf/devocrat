@@ -173,8 +173,52 @@ DevoMotion.world('hospital', api => {
     });
   }
 
-  /* ---------- POINTER: ripples on the surface (C12) ---------- */
-  if (finePointer && !reduce) {
+  /* ---------- POINTER: ripples on the surface (C12) ----------
+     Water version: each ring is a real little wave — a bright crest where it faces the light, a soft shadow in the trough,
+     a faint shimmer between — computed for every pixel by the graphics chip (three.js, already loaded by the site).
+     Rings spread, weaken and overlap like rain on a still pool. The flat line rings below stay as the fallback. */
+  let rAlive = true; offs.push(() => { rAlive = false; });
+  const ripples3D = () => import('three').then(THREE => {
+    if (!rAlive) return;
+    const cv = own(document.createElement('canvas'), view); cv.className = 'm-ripples'; cv.setAttribute('aria-hidden', 'true');
+    const renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: false, premultipliedAlpha: false, powerPreference: 'low-power' });
+    renderer.setPixelRatio(Math.min(1, devicePixelRatio || 1));
+    const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), MAX = 24;
+    const R = Array.from({ length: MAX }, () => new THREE.Vector4(0, 0, -99, 0));   // x, y (px), start time, strength
+    const U = { uT: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uR: { value: R } };
+    const mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false,
+      vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}',
+      fragmentShader: `precision highp float;uniform float uT;uniform vec2 uRes;uniform vec4 uR[${MAX}];
+        // height of the water: every ring is a short travelling wave packet that fades as it spreads
+        float h(vec2 p){float s=0.;for(int i=0;i<${MAX};i++){vec4 r=uR[i];float age=uT-r.z;if(age<0.||age>2.4)continue;
+          vec2 d=p-r.xy;d.y/=.72;float dist=length(d),front=age*(70.+r.w*60.);
+          float x=dist-front;float pk=exp(-x*x/(260.+r.w*300.));
+          s+=r.w*sin(x*.11)*pk*(1.-age/2.4)*(1.-age/2.4)/(1.+front*.012);}return s;}
+        void main(){vec2 p=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y);
+          float e=1.5,c=h(p);vec2 g=vec2(h(p+vec2(e,0.))-c,h(p+vec2(0.,e))-c)/e;     // slope of the surface
+          float light=dot(normalize(vec3(-g*26.,1.)),normalize(vec3(-.4,-.55,.75)));   // light from the top-left
+          float crest=smoothstep(.72,1.,light),trough=smoothstep(.68,.3,light);
+          vec3 col=mix(vec3(.04,.58,.65),vec3(.85,1.,1.),crest);
+          float a=crest*.42+trough*.1+abs(c)*.16;                                        // light touch: it should read as calm water, not smudges
+          gl_FragColor=vec4(mix(col,vec3(.03,.5,.56),trough),clamp(a,0.,.45));}` });
+    scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
+    const size = () => { const w = cv.clientWidth || innerWidth, hh = cv.clientHeight || innerHeight; renderer.setSize(w, hh, false); U.uRes.value.set(w * renderer.getPixelRatio(), hh * renderer.getPixelRatio()); };
+    size(); addEventListener('resize', size);
+    let slot = 0, lx = -999, ly = -999, t0 = performance.now(), active = 0;
+    const now = () => (performance.now() - t0) / 1000, pr = () => renderer.getPixelRatio();
+    const add = (x, y, s) => { R[slot].set(x * pr(), y * pr(), now(), s); slot = (slot + 1) % MAX; active = now() + 2.5; };
+    const onMove = e => { if (e.pointerType !== 'mouse') return; const dx = e.clientX - lx, dy = e.clientY - ly; if (dx * dx + dy * dy > 2500) { add(e.clientX, e.clientY, 0.45); lx = e.clientX; ly = e.clientY; } };
+    const onDown = e => { if (e.pointerType === 'mouse') { add(e.clientX, e.clientY, 1); setTimeout(() => add(e.clientX, e.clientY, 0.7), 160); } };
+    view.addEventListener('pointermove', onMove, { passive: true }); view.addEventListener('pointerdown', onDown);
+    let cleared = true;
+    const stop = loop(() => {
+      if (now() > active) { if (!cleared) { renderer.clear(); cleared = true; } return; }   // a still pool costs nothing
+      cleared = false; U.uT.value = now(); renderer.render(scene, cam);
+    });
+    offs.push(() => { stop(); removeEventListener('resize', size); view.removeEventListener('pointermove', onMove); view.removeEventListener('pointerdown', onDown); mat.dispose(); renderer.dispose(); });
+  });
+  if (finePointer && !reduce) ripples3D().catch(() => { view.querySelector('canvas.m-ripples')?.remove(); if (rAlive) ripples2D(); });
+  function ripples2D() {
     const cv = own(document.createElement('canvas'), view); cv.className = 'm-ripples'; cv.setAttribute('aria-hidden', 'true');
     const c2 = cv.getContext('2d'); const dpr = Math.min(2, devicePixelRatio || 1);
     let W = 0, H = 0;

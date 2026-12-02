@@ -244,8 +244,87 @@ DevoMotion.world('illus', api => {
     inOut(book, t, 'top 78%', 'bottom 12%');
   }
 
-  /* ---------- POINTER: paint trail (C7) ---------- */
-  if (finePointer && !reduce) {
+  /* ---------- POINTER: paint trail (C7) ----------
+     Watercolour version: the brush lays down wet pigment that bleeds a little into the paper, pools darker at its drying edges,
+     shows the paper grain, and fades away — like a wash on cold-press paper. Every frame the old paint is spread and faded on the
+     graphics chip, new paint is dabbed along the pointer's path, and the result is shown with edge darkening (three.js, already
+     loaded by the site). The flat canvas stroke below stays as the fallback. */
+  let wAlive = true; offs.push(() => { wAlive = false; });
+  const water3D = () => import('three').then(THREE => {
+    if (!wAlive) return;
+    const cv = own(document.createElement('canvas'), view); cv.className = 'm-trail'; cv.setAttribute('aria-hidden', 'true');
+    const renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: false, premultipliedAlpha: true, powerPreference: 'low-power' });
+    renderer.setPixelRatio(1); renderer.autoClear = false;
+    const S = 0.5;   // paint is simulated at half resolution: watercolour is soft anyway
+    let W = 1, H = 1;
+    const rt = () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
+    let A = rt(), B = rt();
+    const quad = new THREE.PlaneGeometry(2, 2), ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const VQ = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
+    const NOISE = 'float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}';
+    // 1) spread + fade: each texel takes a little from its neighbours (bleed along the paper fibres) and loses some strength
+    const spreadM = new THREE.ShaderMaterial({ uniforms: { tPrev: { value: null }, uPx: { value: new THREE.Vector2() }, uT: { value: 0 } }, vertexShader: VQ, depthTest: false, depthWrite: false,
+      fragmentShader: `precision highp float;varying vec2 vUv;uniform sampler2D tPrev;uniform vec2 uPx;uniform float uT;${NOISE}
+        void main(){vec2 fib=vec2(n(vUv*90.+uT*.2),n(vUv*90.-uT*.2+5.))-.5;            // paper fibres nudge the bleed
+          vec2 o=uPx*1.2;vec4 c=texture2D(tPrev,vUv+fib*uPx*1.5)*.6;
+          c+=(texture2D(tPrev,vUv+vec2(o.x,0.))+texture2D(tPrev,vUv-vec2(o.x,0.))+texture2D(tPrev,vUv+vec2(0.,o.y))+texture2D(tPrev,vUv-vec2(0.,o.y)))*.1;
+          gl_FragColor=c*.962;}` });
+    // 2) new paint: soft, slightly ragged dabs of pigment (premultiplied colour), laid over what is already there
+    const dabM = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+      vertexShader: 'attribute vec3 color;attribute float size;varying vec3 vC;varying float vS;void main(){vC=color;vS=position.z;gl_PointSize=size;gl_Position=projectionMatrix*modelViewMatrix*vec4(position.xy,0.,1.);}',
+      fragmentShader: `precision highp float;varying vec3 vC;varying float vS;${NOISE}
+        void main(){vec2 p=gl_PointCoord-.5;float r=length(p)*2.;r+=(n(gl_FragCoord.xy*.06)-.5)*.5;   // ragged edge set by the paper, so neighbouring dabs agree
+          float a=smoothstep(1.,.45,r)*.16;gl_FragColor=vec4(vC*a,a);}` });
+    // 3) show it: colour un-mixed from its strength, darker where the wash is drying (its edge), the paper's grain showing through
+    const showM = new THREE.ShaderMaterial({ uniforms: { tPaint: { value: null }, uPx: { value: new THREE.Vector2() } }, vertexShader: VQ, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false,
+      fragmentShader: `precision highp float;varying vec2 vUv;uniform sampler2D tPaint;uniform vec2 uPx;${NOISE}
+        void main(){vec4 c=texture2D(tPaint,vUv);float a=c.a;if(a<.004)discard;vec3 col=c.rgb/a;
+          float blur=0.;for(int i=0;i<8;i++){float an=float(i)*.785;blur+=texture2D(tPaint,vUv+vec2(cos(an),sin(an))*uPx*3.).a;}blur/=8.;
+          float rim=clamp((a-blur)*6.,0.,1.)+clamp((blur-a)*2.,0.,.4);                      // pigment gathers at the drying edge
+          float grain=.9+.1*n(gl_FragCoord.xy*.35);
+          float aa=clamp(a*2.2,0.,.75)*grain;col*=1.-rim*.35;
+          gl_FragColor=vec4(col*aa,aa);}` });
+    const qScene = new THREE.Scene(), qMesh = new THREE.Mesh(quad, spreadM); qScene.add(qMesh);
+    const MAXD = 600, dPos = new Float32Array(MAXD * 3), dCol = new Float32Array(MAXD * 3), dSize = new Float32Array(MAXD);
+    const dGeo = new THREE.BufferGeometry(); dGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3)); dGeo.setAttribute('color', new THREE.BufferAttribute(dCol, 3)); dGeo.setAttribute('size', new THREE.BufferAttribute(dSize, 1));
+    const dScene = new THREE.Scene(), dots = new THREE.Points(dGeo, dabM); dots.frustumCulled = false; dScene.add(dots);
+    const dCam = new THREE.OrthographicCamera(0, 1, 0, 1, -1, 1);
+    const size = () => { W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight; renderer.setSize(W, H, false);
+      const w = Math.max(1, Math.round(W * S)), h = Math.max(1, Math.round(H * S)); A.setSize(w, h); B.setSize(w, h);
+      spreadM.uniforms.uPx.value.set(1 / w, 1 / h); showM.uniforms.uPx.value.set(1 / w, 1 / h);
+      dCam.right = W; dCam.bottom = H; dCam.top = 0; dCam.left = 0; dCam.updateProjectionMatrix(); };
+    size(); addEventListener('resize', size);
+    const PALW = [CORAL, SUN, TEAL], tmpC = new THREE.Color();
+    let travelled = 0, lp = null, nd = 0, idleAt = 0;
+    const colourAt = d => { const f = (d / 420) % PALW.length, i = Math.floor(f); return gsap.utils.interpolate(PALW[i], PALW[(i + 1) % PALW.length], f - i); };
+    const dab = (x, y, w, col) => { if (nd >= MAXD) return; tmpC.set(col); dPos.set([x, y, Math.random() * 50], nd * 3); dCol.set([tmpC.r, tmpC.g, tmpC.b], nd * 3); dSize[nd] = w * 2.2 * S; nd++; };   // size in paint pixels (half the screen's)
+    const onMove = e => {
+      if (e.pointerType !== 'mouse') return;
+      if (e.target.closest && e.target.closest('.m-pad, input, textarea, select')) { lp = null; return; }
+      const p = { x: e.clientX, y: e.clientY, t: performance.now() };
+      if (lp) {
+        const d = Math.hypot(p.x - lp.x, p.y - lp.y); if (d < 2) return;
+        const speed = d / Math.max(8, p.t - lp.t) * 16, w = Math.max(4, Math.min(18, 19 - speed * 0.35));   // slow strokes are fuller, quick ones thinner
+        for (let s = 3; s <= d; s += 3) { const k = s / d; dab(lp.x + (p.x - lp.x) * k, lp.y + (p.y - lp.y) * k, w, colourAt(travelled + s)); }
+        travelled += d;
+      }
+      lp = p; idleAt = performance.now() + 2200;
+    };
+    view.addEventListener('pointermove', onMove, { passive: true });
+    let t0 = performance.now();
+    const stop = loop(() => {
+      if (performance.now() > idleAt && !nd) return;   // dry paper: nothing to do
+      spreadM.uniforms.tPrev.value = A.texture; spreadM.uniforms.uT.value = (performance.now() - t0) / 1000; qMesh.material = spreadM;
+      renderer.setRenderTarget(B); renderer.render(qScene, ortho);
+      if (nd) { dGeo.setDrawRange(0, nd); ['position', 'color', 'size'].forEach(k => { dGeo.attributes[k].needsUpdate = true; }); renderer.render(dScene, dCam); nd = 0; }
+      [A, B] = [B, A];
+      renderer.setRenderTarget(null); renderer.setClearColor(0x000000, 0); renderer.clear();
+      showM.uniforms.tPaint.value = A.texture; qMesh.material = showM; renderer.render(qScene, ortho);
+    });
+    offs.push(() => { stop(); removeEventListener('resize', size); view.removeEventListener('pointermove', onMove); [A, B].forEach(r => r.dispose()); [spreadM, dabM, showM].forEach(m => m.dispose()); quad.dispose(); dGeo.dispose(); renderer.dispose(); });
+  });
+  if (finePointer && !reduce) water3D().catch(() => { view.querySelector('canvas.m-trail')?.remove(); if (wAlive) trail2D(); });
+  function trail2D() {
     const cv = own(document.createElement('canvas'), view); cv.className = 'm-trail'; cv.setAttribute('aria-hidden', 'true');
     const c2 = cv.getContext('2d'); const dpr = Math.min(2, devicePixelRatio || 1);
     let W = 0, H = 0;

@@ -115,6 +115,47 @@ DevoMotion.world('kids', api => {
     hero.appendChild(layer);
     const els = [...layer.querySelectorAll('.m-toy')].map((el, i) => ({ el, inner: el.firstElementChild, d: toys[i].d, ox: 0, oy: 0, vx: 0, vy: 0, seed: i * 1.9, rx: rnd(-30, 30), ry: rnd(0, 360) }));
     intro.from(els.map(e => e.el), { scale: 0, duration: 0.7, stagger: 0.1, ease: 'back.out(3)' }, 0.5);
+    /* Real 3D toys (Zdog, a tiny 3D drawing library, loaded only when this world opens): rounded blocks with raised letters,
+       a striped beach ball and a chunky star, all shaded on every side. If it can't load, the CSS cubes above stay. */
+    const ZD = 'https://cdn.jsdelivr.net/npm/zdog@1.1.3/dist/zdog.dist.min.js';
+    const loadZdog = () => window.Zdog ? Promise.resolve(window.Zdog) : new Promise((ok, no) => { const s = document.createElement('script'); s.src = ZD; s.onload = () => window.Zdog ? ok(window.Zdog) : no(); s.onerror = no; document.head.appendChild(s); });
+    let zAlive = true; offs.push(() => { zAlive = false; });
+    loadZdog().then(Z => {
+      if (!zAlive) return;
+      const TAU = Z.TAU, dpr = Math.min(2, devicePixelRatio || 1), PX = 92;
+      const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16), f = c => Math.max(0, Math.min(255, Math.round(c * k))); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(f).map(v => v.toString(16).padStart(2, '0')).join(''); };
+      const LETTER = {
+        A: (p, o) => { new Z.Shape({ addTo: p, path: [{ x: -7, y: 9 }, { x: 0, y: -9 }, { x: 7, y: 9 }], closed: false, ...o }); new Z.Shape({ addTo: p, path: [{ x: -4, y: 3 }, { x: 4, y: 3 }], ...o }); },
+        B: (p, o) => { new Z.Shape({ addTo: p, path: [{ x: -6, y: -9 }, { x: 1, y: -9 }, { arc: [{ x: 6, y: -9 }, { x: 6, y: -4.5 }] }, { arc: [{ x: 6, y: 0 }, { x: 1, y: 0 }] }, { x: -6, y: 0 }], closed: false, ...o });
+          new Z.Shape({ addTo: p, path: [{ x: -6, y: 0 }, { x: 2, y: 0 }, { arc: [{ x: 7, y: 0 }, { x: 7, y: 4.5 }] }, { arc: [{ x: 7, y: 9 }, { x: 2, y: 9 }] }, { x: -6, y: 9 }, { x: -6, y: -9 }], closed: false, ...o }); },
+        C: (p, o) => { new Z.Ellipse({ addTo: p, diameter: 17, quarters: 3, rotate: { z: TAU / 8 }, ...o }); },
+      };
+      const block = (illo, letter, col) => {
+        new Z.Box({ addTo: illo, width: 30, height: 30, depth: 30, stroke: 12, color: col, leftFace: shade(col, 0.78), rightFace: shade(col, 0.88), topFace: shade(col, 1.12), bottomFace: shade(col, 0.6), rearFace: shade(col, 0.7) });
+        const o = { stroke: 4.5, color: '#ffffff' };
+        [21.5, -21.5].forEach((z, i) => { const f = new Z.Anchor({ addTo: illo, translate: { z }, rotate: { y: i ? TAU / 2 : 0 } }); LETTER[letter](f, o); });
+        [[0, -21.5, TAU / 4], [0, 21.5, TAU / 4]].forEach(([x, y, rx]) => { const f = new Z.Anchor({ addTo: illo, translate: { y }, rotate: { x: rx } }); new Z.Shape({ addTo: f, stroke: 7, color: '#ffffff', translate: { z: 0 } }); });   // a white dot on top and bottom
+        [21.5, -21.5].forEach(x => { const f = new Z.Anchor({ addTo: illo, translate: { x }, rotate: { y: TAU / 4 } }); new Z.Ellipse({ addTo: f, diameter: 12, stroke: 4, color: '#ffffff' }); });   // and a ring on each side
+      };
+      const ball = illo => {
+        new Z.Shape({ addTo: illo, stroke: 46, color: '#ff4d4d' });
+        [['#ffd23f', 0], ['#4d9dff', TAU / 6], ['#7ac943', TAU / 3]].forEach(([c, a]) => new Z.Ellipse({ addTo: illo, diameter: 46, stroke: 7, color: c, rotate: { y: a } }));
+        new Z.Shape({ addTo: illo, stroke: 9, color: '#ffffffaa', translate: { x: -9, y: -10, z: 19 } });
+      };
+      const star = illo => {
+        const pts = Array.from({ length: 10 }, (_, i) => { const a = i / 10 * TAU - TAU / 4, r = i % 2 ? 10 : 24; return { x: Math.cos(a) * r, y: Math.sin(a) * r }; });
+        [[-6, '#c9a200'], [-2, '#e0b400'], [2, '#f2c31c'], [6, '#ffd23f']].forEach(([z, c]) => new Z.Shape({ addTo: illo, path: pts, stroke: 6, fill: true, color: c, translate: { z } }));
+        [[-7, 0], [7, 0]].forEach(([x]) => new Z.Shape({ addTo: illo, stroke: 4.5, color: NAVY, translate: { x: x * 0.7, y: -2, z: 9.5 } }));   // two little eyes
+        new Z.Shape({ addTo: illo, path: [{ x: -4, y: 4 }, { arc: [{ x: 0, y: 8 }, { x: 4, y: 4 }] }], closed: false, stroke: 2.5, color: NAVY, translate: { z: 9.5 } });   // and a smile
+      };
+      const KIND = [['A', '#ff4d4d'], ['B', '#4d9dff'], ['C', '#7ac943'], 'ball', 'star'];
+      els.forEach((e, i) => {
+        const cv = document.createElement('canvas'); cv.className = 'm-ztoy'; cv.width = cv.height = PX * dpr;
+        const illo = new Z.Illustration({ element: cv, zoom: dpr * 1.05 });
+        const k = KIND[i]; if (k === 'ball') ball(illo); else if (k === 'star') star(illo); else block(illo, k[0], k[1]);
+        e.el.replaceChildren(cv); e.inner = null; e.illo = illo; illo.updateRenderGraph();
+      });
+    }).catch(() => {});
     if (!reduce) offs.push(loop((dt, now) => {
       const hr = hero.getBoundingClientRect(); if (hr.bottom < 0) return;
       const t = now / 1000;
@@ -127,7 +168,8 @@ DevoMotion.world('kids', api => {
         const fy = Math.sin(t * 1.2 + e.seed) * 12 * e.d;
         e.rx += dt * 0.02 * e.d + e.vy * 0.4; e.ry += dt * 0.03 * e.d + e.vx * 0.4;
         e.el.style.transform = `translate3d(${e.ox.toFixed(1)}px,${(e.oy + fy).toFixed(1)}px,0) scale(${(0.8 + e.d * 0.35).toFixed(2)})`;
-        e.inner.style.transform = `rotateX(${e.rx.toFixed(1)}deg) rotateY(${e.ry.toFixed(1)}deg)`;
+        if (e.illo) { e.illo.rotate.x = e.rx * Math.PI / 180; e.illo.rotate.y = e.ry * Math.PI / 180; e.illo.updateRenderGraph(); }
+        else e.inner.style.transform = `rotateX(${e.rx.toFixed(1)}deg) rotateY(${e.ry.toFixed(1)}deg)`;
       });
     }));
   }
