@@ -238,5 +238,15 @@ DevoMotion.world('salon', api => {
     }));
   }
 
+  /* ---------- ICONS: fine gold line icons, each with a little sparkle; on hover they swing like a hanging mirror and the sparkle twinkles ---------- */
+  {
+    const SP = '<path class="m-spark" d="M39 4v7M35.5 7.5h7"/>';
+    const set = {}; Object.keys(api.ICON_BASE).forEach(k => { set[k] = api.ICON_BASE[k] + SP; });
+    offs.push(api.icons(set, { width: 2,
+      hover: s => { const sp = s.querySelector('.m-spark');
+        return gsap.timeline().fromTo(s, { rotation: -10 }, { rotation: 0, duration: 0.9, ease: 'elastic.out(1,0.35)', transformOrigin: '50% 0%' })
+          .fromTo(sp, { scale: 0.3, rotation: -45, transformOrigin: '50% 50%' }, { scale: 1, rotation: 0, duration: 0.5, ease: 'back.out(3)' }, 0); } }));
+  }
+
   return () => offs.forEach(f => f());
 });

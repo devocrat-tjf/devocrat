@@ -485,7 +485,7 @@ function reloadPreviews(){loadApp(currentApp)}
 function hookFrame(f){try{const d=f.contentDocument;if(!d||d.__devocratCursor)return;d.__devocratCursor=1;
  const st=d.createElement('style');st.textContent='@media (hover:hover) and (pointer:fine){html,body,*,*::before,*::after{cursor:none!important}}';(d.head||d.documentElement).appendChild(st);
  const c=document.getElementById('cursorCore'),sel='a,button,input,select,textarea,label,summary,[role=button],[onclick]';
- d.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const r=f.getBoundingClientRect();c.style.left=(r.left+e.clientX)+'px';c.style.top=(r.top+e.clientY)+'px'},{passive:true});
+ d.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const r=f.getBoundingClientRect();c.style.translate=(r.left+e.clientX)+'px '+(r.top+e.clientY)+'px'},{passive:true});
  d.addEventListener('pointerover',e=>document.body.classList.toggle('cursor-hover',!!(e.target.closest&&e.target.closest(sel))));
 }catch(_){}}
 function toggleFamily(force){const p=document.getElementById('familyPanel');if(!p)return;const open=force===undefined?!p.classList.contains('open'):force;if(open===p.classList.contains('open'))return;
@@ -494,7 +494,7 @@ function toggleFamily(force){const p=document.getElementById('familyPanel');if(!
 
 /* Style-aware cursor, hover response and tap/click graphics. */
 const core=document.getElementById('cursorCore'),fx=document.getElementById('fx');let mx=-100,my=-100;
-document.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mx=e.clientX;my=e.clientY;core.style.left=mx+'px';core.style.top=my+'px';}});
+document.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mx=e.clientX;my=e.clientY;core.style.translate=mx+'px '+my+'px';}});   /* translate, not left/top: moving it no longer re-lays-out the page on every mouse move */
 document.addEventListener('pointerover',e=>{if(e.target.closest('button,a,.world,.project,select'))document.body.classList.add('cursor-hover')});
 document.addEventListener('pointerout',e=>{if(e.target.closest('button,a,.world,.project,select'))document.body.classList.remove('cursor-hover')});
 function styleGlyph(){const map={modern:['✦','●','＋'],elegant:['✧','·','◇'],hospital:['＋','✚','○'],salon:['♡','✿','✧'],illus:['✎','✳','✦'],mandala:['✺','❋','✧'],interior:['◇','⌂','✧'],arch:['＋','⌗','□'],funny:['✦','★','!'],kids:['●','✿','★'],auto:['╱','⚡','✦'],future:['⌁','◇','＋']};const arr=map[currentWorld]||map.future;return arr[Math.floor(Math.random()*arr.length)]}

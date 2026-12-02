@@ -255,5 +255,10 @@ DevoMotion.world('elegant', api => {
     });
   });
 
+  /* ---------- ICONS: Elegant keeps its service cards icon-free; the Offers card gets a fine gold gift that draws in slowly ---------- */
+  offs.push(api.icons({ offer: '<rect x="9" y="21" width="30" height="19" rx="1"/><path d="M7 15h34v6H7zM24 15v25"/><path d="M24 15c-2.6-5.6-10.6-6.8-10.6-2.2 0 2.3 4.6 2.2 10.6 2.2zm0 0c2.6-5.6 10.6-6.8 10.6-2.2 0 2.3-4.6 2.2-10.6 2.2z"/>' },
+    { stroke: '#a8834a', width: 1.3,
+      intro: (s, parts, tl) => { const t = tl(); parts.forEach((p, n) => api.drawPath(t, p, n * 0.25, 1.4, 'power1.inOut')); return t; } }));
+
   return () => offs.forEach(f => f());
 }, { customEnter: true });

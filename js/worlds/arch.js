@@ -294,5 +294,14 @@ DevoMotion.world('arch', api => {
     }));
   }
 
+  /* ---------- ICONS: thin blueprint line icons with a dimension line under each; drawn slowly like drafting, and re-traced on hover ---------- */
+  {
+    const DIM = '<path d="M7 44.5h34M7 43v3M41 43v3"/>';
+    const set = {}; Object.keys(api.ICON_BASE).forEach(k => { set[k] = api.ICON_BASE[k] + DIM; });
+    offs.push(api.icons(set, { width: 1.4,
+      intro: (s, parts, tl) => { const t = tl(); parts.forEach((p, n) => api.drawPath(t, p, n * 0.12, 0.9, 'power1.inOut')); return t; },
+      hover: (s, parts) => gsap.fromTo(parts, { opacity: 0.2 }, { opacity: 1, duration: 0.35, stagger: 0.05, ease: 'power1.out' }) }));
+  }
+
   return () => offs.forEach(f => f());
 }, { customEnter: true });

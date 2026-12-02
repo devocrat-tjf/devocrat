@@ -408,7 +408,10 @@ const planets=WORLDS.map((w,i)=>{
  const simple=new THREE.Mesh(new THREE.SphereGeometry(R,64,40),new THREE.MeshStandardMaterial({map:surfaceTexture(t,small?256:384,small?128:192,cloudCanvas(i,128,64)),roughness:.85}));spin.add(simple);
  const atmo=new THREE.Sprite(new THREE.SpriteMaterial({...additive,map:PLANET_GLOW,color:new THREE.Color(PLANET_ACCENT[w.id]).lerp(new THREE.Color('#ffffff'),.35),opacity:.45}));atmo.scale.set(R*3.1,R*3.1,1);holder.add(atmo);
  let textured=false;
- if(PLANET_TEX[w.id])texLoader.load(PLANET_TEX[w.id],tex=>{tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());simple.material.map=tex;simple.material.roughness=.9;simple.material.needsUpdate=true;textured=true;planetObj.textured=true;if(planetObj.detail&&planetObj.detail.grp){planetObj.spin.remove(planetObj.detail.spinPart);planetObj.body.remove(planetObj.detail.still);planetObj.detail=null}planetObj.capital=new V3(1,0,0)});
+ // a light 1024px surface first (about a quarter of the download); on bigger screens the sharp 2048px one replaces it once the page is idle
+ const useTex=tex=>{tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());const old=simple.material.map;simple.material.map=tex;simple.material.roughness=.9;simple.material.needsUpdate=true;if(old&&old!==tex&&old.isTexture)old.dispose()};
+ if(PLANET_TEX[w.id])texLoader.load(PLANET_TEX[w.id].replace(/\.webp$/,'-1k.webp'),tex=>{useTex(tex);textured=true;planetObj.textured=true;if(planetObj.detail&&planetObj.detail.grp){planetObj.spin.remove(planetObj.detail.spinPart);planetObj.body.remove(planetObj.detail.still);planetObj.detail=null}planetObj.capital=new V3(1,0,0);
+  if(!small){const hi=()=>texLoader.load(PLANET_TEX[w.id],useTex);'requestIdleCallback' in window?requestIdleCallback(()=>setTimeout(hi,1500+i*400),{timeout:8000}):setTimeout(hi,4000+i*400)}});
  const planetObj={w,id:w.id,i,R,r,t,pal,pivot,holder,body,spin,simple,atmo,detail:null,textured:false,angle:i*2.399963+.7,omega:.34*Math.pow(r/ORBITS[0],-1.5),scale:1,hl:0,grow:1};
  return planetObj;
 });

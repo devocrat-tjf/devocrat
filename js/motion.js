@@ -149,6 +149,42 @@
     _owned: [],
   };
 
+  /* Animated icons, drawn per world. The four service cards' symbols (and a new icon on the Offers card) become small SVG
+     drawings in the world's own style; each draws itself when its card scrolls in and does a little move on hover.
+     set: { web, app, mobile, custom, offer } — SVG shapes in a 48×48 box.
+     o: { stroke, fill, width, cls, intro(svg, parts, t), hover(svg, parts) } — defaults: lines draw in, filled shapes fade in.
+     Returns a cleanup function (the world's own cleanup should call it). */
+  api.ICON_BASE = {
+    web: '<rect x="7" y="10" width="34" height="28" rx="3"/><path d="M7 17h34"/><circle cx="11.5" cy="13.5" r=".8"/><circle cx="15" cy="13.5" r=".8"/><path d="M13 24h14M13 30h20"/>',
+    app: '<rect x="7" y="9" width="34" height="30" rx="3"/><path d="M7 15h34M14 33v-6M21 33v-11M28 33v-8M35 33v-14"/>',
+    mobile: '<rect x="15" y="5" width="18" height="38" rx="4"/><path d="M21 9.5h6"/><circle cx="24" cy="37.5" r="1.2"/>',
+    custom: '<path d="M17 15l-9 9 9 9M31 15l9 9-9 9M27 11l-6 26"/>',
+    offer: '<path d="M8 22.5V9.5C8 8.7 8.7 8 9.5 8h13L40 25.5 25 40.5z"/><circle cx="16" cy="16" r="2.6"/>',
+  };
+  api.icons = (set, o = {}) => {
+    const svg = inner => `<svg class="m-ico${o.cls ? ' ' + o.cls : ''}" viewBox="0 0 48 48" aria-hidden="true" focusable="false" fill="${o.fill || 'none'}" stroke="${o.stroke || 'currentColor'}" stroke-width="${o.width || 2.4}" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+    const made = [], keys = ['web', 'app', 'mobile', 'custom'];
+    q('.servicegrid .service > i').forEach((el, k) => {
+      if (!set[keys[k]]) return;
+      made.push({ el, old: el.innerHTML, card: el.closest('.service') }); el.innerHTML = svg(set[keys[k]]);
+    });
+    const offer = q('.offer-soon')[0];
+    if (offer && set.offer) {
+      const i = document.createElement('i'); i.className = 'm-offer-ico'; i.setAttribute('aria-hidden', 'true'); i.innerHTML = svg(set.offer);
+      offer.prepend(i); made.push({ el: i, card: offer, added: true });
+    }
+    const draw = (s, parts) => { const t = tl(); parts.forEach((p, n) => {
+      if (p.getAttribute('fill') && p.getAttribute('fill') !== 'none') t.from(p, { opacity: 0, scale: 0.6, transformOrigin: '50% 50%', duration: 0.4, ease: 'back.out(2)' }, 0.15 + n * 0.06);
+      else drawPath(t, p, n * 0.07, 0.6); }); return t; };
+    made.forEach(m => {
+      const s = m.el.querySelector('svg'), parts = [...s.querySelectorAll('path,rect,circle,ellipse,line,polyline,polygon')];
+      if (reduce) return;
+      inOut(m.card, (o.intro || draw)(s, parts, tl), 'top 88%');
+      if (o.hover && finePointer) { let run = null; m.h = () => { if (run) run.progress(1).kill(); run = o.hover(s, parts); }; m.card.addEventListener('pointerenter', m.h); }
+    });
+    return () => made.forEach(m => { if (m.h) m.card.removeEventListener('pointerenter', m.h); if (m.added) m.el.remove(); else m.el.innerHTML = m.old; });
+  };
+
   /* ------------------------------------------------------------------
      Registry + lifecycle
      ------------------------------------------------------------------ */
@@ -156,6 +192,24 @@
     world(id, setup, opts = {}) { WORLDS[id] = { setup, opts }; },
     api,
   };
+
+  /* Each world's file loads only when that world is opened, so the first visit doesn't download all ten.
+     Once the home page has settled, they are fetched quietly in the background, so opening one is still instant.
+     CUSTOM_ENTER lists the worlds with their own entry effect (it has to be known before their file arrives). */
+  const WORLD_FILES = ['modern', 'elegant', 'hospital', 'salon', 'illus', 'mandala', 'arch', 'funny', 'kids', 'future'];
+  const CUSTOM_ENTER = new Set(['arch', 'elegant', 'future', 'illus']);
+  const loading = {};
+  const loadWorld = id => loading[id] || (loading[id] = new Promise((ok, no) => {
+    if (WORLDS[id] || !WORLD_FILES.includes(id)) return ok();
+    const s = document.createElement('script'); s.src = 'js/worlds/' + id + '.js';
+    s.onload = ok; s.onerror = () => { delete loading[id]; no(new Error('world ' + id)); };
+    document.head.appendChild(s);
+  }));
+  const prefetchWorlds = () => WORLD_FILES.forEach(id => {
+    if (WORLDS[id]) return;
+    const l = document.createElement('link'); l.rel = 'prefetch'; l.as = 'script'; l.href = 'js/worlds/' + id + '.js'; document.head.appendChild(l);
+  });
+  addEventListener('load', () => ('requestIdleCallback' in window ? requestIdleCallback(prefetchWorlds, { timeout: 6000 }) : setTimeout(prefetchWorlds, 3000)), { once: true });
 
   function stop() {
     if (typeof cleanup === 'function') { try { cleanup(); } catch (_) {} }
@@ -165,6 +219,7 @@
     if (lenis) { lenis.destroy(); lenis = null; }
     if (tick) { gsap.ticker.remove(tick); tick = null; }
     document.body.removeAttribute('data-m-world');
+    view.style.visibility = '';
     current = null;
   }
 
@@ -186,7 +241,7 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => current === id && fitNav());
     const w = WORLDS[id];
     // some worlds replace the default "circle" entry with their own transition
-    if (w && w.opts.customEnter && !reduce) view.classList.add('m-custom-enter');
+    if (((w && w.opts.customEnter) || CUSTOM_ENTER.has(id)) && !reduce) view.classList.add('m-custom-enter');
     if (reduce) return;
     if (window.Lenis) {
       lenis = new Lenis({
@@ -197,7 +252,17 @@
       tick = t => lenis && lenis.raf(t * 1000);
       gsap.ticker.add(tick); gsap.ticker.lagSmoothing(0);
     }
-    if (!w) return;
+    if (w) return run(id, w);
+    if (!WORLD_FILES.includes(id)) return;
+    // not loaded yet: worlds with their own entry stay hidden for the moment it takes, so the circle reveal never flashes first
+    const hide = CUSTOM_ENTER.has(id);
+    if (hide) view.style.visibility = 'hidden';
+    const show = () => { if (hide && current === id) view.style.visibility = ''; };
+    const giveUp = setTimeout(show, 2500);
+    loadWorld(id).then(() => { clearTimeout(giveUp); if (current !== id) return; show(); if (WORLDS[id]) run(id, WORLDS[id]); })
+      .catch(() => { clearTimeout(giveUp); show(); });
+  }
+  function run(id, w) {
     ctx = gsap.context(() => { cleanup = w.setup(api); }, view);
     tame([...view.querySelectorAll('*')].filter(el => el._gsap && !(el instanceof SVGElement)));
     setTimeout(() => current === id && ScrollTrigger.refresh(), 700);

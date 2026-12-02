@@ -241,5 +241,12 @@ DevoMotion.world('hospital', api => {
     }));
   }
 
+  /* ---------- ICONS: rounded teal line icons; the Offers card gets a heart with a pulse line. On hover: one heartbeat ---------- */
+  offs.push(api.icons(Object.assign({}, api.ICON_BASE, {
+    offer: '<path d="M24 39C14 31 8 25.5 8 18.5 8 13.8 11.6 10 16 10c3.4 0 6.3 2 8 5 1.7-3 4.6-5 8-5 4.4 0 8 3.8 8 8.5 0 7-6 12.5-16 20.5z"/><path d="M13 23h6l2.5-4.5 4 9 2.5-4.5H35"/>' }),
+    { width: 2.6,
+      hover: s => gsap.timeline().to(s, { scale: 1.14, duration: 0.11, transformOrigin: '50% 50%', ease: 'power2.out' }).to(s, { scale: 1, duration: 0.16 })
+        .to(s, { scale: 1.08, duration: 0.1 }).to(s, { scale: 1, duration: 0.35, ease: 'power2.out' }) }));
+
   return () => offs.forEach(f => f());
 });

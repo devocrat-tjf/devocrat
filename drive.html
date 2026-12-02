@@ -2,7 +2,7 @@
 <html lang="en-IN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Drive DEVOCRAT – 3D Car World | Website &amp; App Developers</title>
 <meta name="description" content="Drive a car through the DEVOCRAT town in 3D – race circuit, off-road park and pit stops for our story, services, app demos and offers. DEVOCRAT builds websites and apps in Bangalore &amp; Coimbatore." data-seo>
 <link rel="canonical" href="https://devocrat-tjf.github.io/devocrat/drive.html">
@@ -359,10 +359,12 @@ button.pcard:hover,.pcard.on{border-color:var(--gold)}
 <div class="scrim" id="lapM" role="dialog" aria-label="Lap complete"><div class="card"><p class="kick">DEVOCRAT Circuit</p><h2 id="lapMT">Lap complete</h2><div class="stat" id="lapStat"></div><div class="row"><button class="cta" id="bAgain">Race again</button><button class="ghost" data-close>Drive on</button></div></div></div>
 <div class="scrim" id="textM" role="dialog" aria-label="Every stop as text"><div class="card" id="textv"><button class="x" data-close aria-label="Close">×</button><p class="kick">Every stop as text</p><h2>DEVOCRAT, without the driving</h2><div id="textBody"></div></div></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script async src="https://cdn.jsdelivr.net/npm/es-module-shims@1.10.0/dist/es-module-shims.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">import { runMain } from './js/three-legacy.js'; runMain();</script>
 <script src="js/content.js"></script>
 <script src="js/nav.js"></script>
-<script>
+<script type="text/x-three-main">
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
@@ -997,15 +999,18 @@ function fitWheels(car,sh,p,G,wx){car.wheels=[];const tw=p.tw||(p.tread==='offro
    both slimmed for the web; models/rider.fbx = a Mixamo character, posed in code and dressed. Sounds: Freesound CC0.
    Leg speed follows the real ground speed (walk, trot, gallop for horses; walk for bulls), standing animals breathe, swish their tails, flick their
    ears and look about; H or the REAR button rears the horses up with a neigh, the bulls toss their heads and bellow. Loaded only when chosen. */
-const RIDES={horse:1,chariot:1,cart:1},RB='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/',RA={};
-const rideScript=s=>new Promise((r,j)=>{const e=document.createElement('script');e.src=s;e.onload=r;e.onerror=j;document.head.appendChild(e)});
-function rideLibs(){return RA.libs||(RA.libs=(async()=>{await rideScript(RB+'libs/meshopt_decoder.js');await rideScript(RB+'loaders/GLTFLoader.js');await rideScript(RB+'utils/SkeletonUtils.js')})())}
+const RIDES={horse:1,chariot:1,cart:1},RA={};
+// the loaders come from three.js's add-ons (same version as the page), fetched the first time a ride is chosen
+function rideLibs(){return RA.libs||(RA.libs=(async()=>{const [G,M,S]=await Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('three/addons/libs/meshopt_decoder.module.js'),import('three/addons/utils/SkeletonUtils.js')]);
+ THREE.GLTFLoader=G.GLTFLoader;window.MeshoptDecoder=M.MeshoptDecoder;THREE.SkeletonUtils=S})())}
 function rideAsset(k){return RA[k]||(RA[k]=(async()=>{await rideLibs();
- if(k==='rider'){if(!THREE.FBXLoader){await rideScript(RB+'libs/fflate.min.js');await rideScript(RB+'loaders/FBXLoader.js')}return new THREE.FBXLoader().loadAsync('models/rider.fbx')}
+ if(k==='rider'){if(!THREE.FBXLoader)THREE.FBXLoader=(await import('three/addons/loaders/FBXLoader.js')).FBXLoader;return new THREE.FBXLoader().loadAsync('models/rider.fbx')}
  const gl=new THREE.GLTFLoader();gl.setMeshoptDecoder(MeshoptDecoder);const g=await gl.loadAsync('models/'+k+'.glb');rideMats(g.scene);return g})())}
 // the models' colour maps are sRGB; this scene renders linear colours like its own canvas textures, so match them
 function rideMats(root){root.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;
- [].concat(o.material).forEach(m=>{['map','emissiveMap'].forEach(t=>{if(m[t]){m[t].encoding=THREE.LinearEncoding;m[t].needsUpdate=true}});if(m.metalness!=null)m.metalness=Math.min(m.metalness,.1);m.needsUpdate=true})})}
+ [].concat(o.material).forEach(m=>{['map','emissiveMap'].forEach(t=>{if(m[t]){m[t].colorSpace=THREE.NoColorSpace;m[t].needsUpdate=true}});
+  // the slimmed models keep one set of texture coordinates; every map uses it (older three.js did this anyway)
+  ['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap','alphaMap','bumpMap'].forEach(t=>{if(m[t]&&m[t].channel){if(!o.geometry.attributes['uv'+m[t].channel])m[t].channel=0}});if(m.metalness!=null)m.metalness=Math.min(m.metalness,.1);m.needsUpdate=true})})}
 // materials for the chariot and the cart
 const RM={};{const S=(c,me,ro,x={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,metalness:me,roughness:ro},x)),P=(c,em)=>new THREE.MeshPhysicalMaterial({color:c,metalness:.1,roughness:.05,clearcoat:1,clearcoatRoughness:.02,emissive:em,emissiveIntensity:.35});
  const orn=tex(cnv(256,256,(x,w,h)=>{const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,'#f6d77a');g.addColorStop(.5,'#c9962e');g.addColorStop(1,'#f0c95c');x.fillStyle=g;x.fillRect(0,0,w,h);
@@ -1152,14 +1157,14 @@ function makeRide(id,o={}){const G=o.ghost,car=new THREE.Group(),sh=new THREE.Gr
   if(!ac)return;const hard=surf(st.x,st.z)!==0&&surf(st.x,st.z)!==3,gal=car.animals.length?Math.max(...car.animals.map(a=>a.gait?a.gait[2]:0)):0;
   if(kind==='horse'){if(!S.gal)S.gal=loopSnd('gallop.mp3');S.gal.set(gal*(id==='chariot'?.55:.45),clamp(sp/11,.8,1.25));
    const rate=sp<2?4*sp/1.7:2*sp/2.6;car.beat=(car.beat||0)+dt*rate*(1-gal)*(id==='chariot'?1.6:1);if(car.beat>1&&!air){car.beat%=1;clop(.16*(hard?1:.6),hard)}
-   if(sp<.2){car.snort=(car.snort??10)-dt;if(car.snort<0){car.snort=12+Math.random()*14;playOnce('snort.wav',.35,.95+Math.random()*.15)}}}
+   if(sp<.2){car.snort=(car.snort??10)-dt;if(car.snort<0){car.snort=12+Math.random()*14;playOnce('snort.mp3',.35,.95+Math.random()*.15)}}}
   else{car.beat=(car.beat||0)+dt*Math.min(4*sp/1.3,13);if(car.beat>1){car.beat%=1;clop(.09,hard);if(Math.random()<.5)bell(.05)}}
   if(id!=='horse'){if(!S.wh)S.wh=loopSnd('wheels.mp3');S.wh.set(clamp(sp/8,0,1)*(id==='cart'?.5:.4),clamp(.7+sp/14,.7,1.3))}
   // dust off the ground: from behind every animal's hooves and from every wheel at once (horse 1, cart 2 bulls + 2 wheels, chariot 4 horses + 4 wheels)
   if(!hard&&sp>3.5&&!air){const p=clamp(sp/14,.25,1)*dt*9,col=surf(st.x,st.z)===3?0xa98a62:0x9a9a78,dust=(o,x,y,z)=>{if(Math.random()>p)return;o.localToWorld(_v1.set(x+(Math.random()-.5)*.3,y,z));puff(_v1.x,H(_v1.x,_v1.z)+.18,_v1.z,col,.5,2.4,.28,-st.vx*.08,-st.vz*.08)};
    car.animals.forEach(a=>dust(a.g,0,.05,a.kind==='horse'?-.8:-.7));car.wheels.forEach(w=>{if(w.r>0)dust(w.piv,0,-w.r+.05,0)})}};
  // H / the REAR button: horses rear up and neigh (the chariot team one after another), bulls toss their heads and bellow
- car.act=()=>{initAudio();if(kind==='horse'){car.animals.forEach((a,i)=>{if(a.rear<0)setTimeout(()=>{a.rear=0},i*140)});playOnce(Math.random()<.6?'neigh.wav':'neigh2.wav',.9,.95+Math.random()*.1);if(id==='chariot')playOnce('neigh2.wav',.6,1.08,.35);setTimeout(()=>clop(.35,true),1900)}
+ car.act=()=>{initAudio();if(kind==='horse'){car.animals.forEach((a,i)=>{if(a.rear<0)setTimeout(()=>{a.rear=0},i*140)});playOnce(Math.random()<.6?'neigh.mp3':'neigh2.mp3',.9,.95+Math.random()*.1);if(id==='chariot')playOnce('neigh2.mp3',.6,1.08,.35);setTimeout(()=>clop(.35,true),1900)}
   else{car.animals.forEach((a,i)=>{if(a.gest<0){a.gest=0;a.A.gest.time=0}});bellow(.75,1);bellow(.5,.88,.55);bell(.12)}};
  car.dispose=()=>{car.dead=true;Object.values(S).forEach(l=>l.stop&&l.stop())};
  return car}
@@ -1242,10 +1247,10 @@ function clop(vol,hard){if(!ac||!cfg.sound||!eng)return;const t=ac.currentTime,s
  const g=ac.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+(hard?.06:.09));s.connect(bp);bp.connect(g);g.connect(ac.destination);s.start(t,Math.random(),.12);
  const o=ac.createOscillator(),og=ac.createGain();o.frequency.setValueAtTime(hard?170:110,t);o.frequency.exponentialRampToValueAtTime(55,t+.07);og.gain.setValueAtTime(vol*.9,t);og.gain.exponentialRampToValueAtTime(.001,t+.09);o.connect(og);og.connect(ac.destination);o.start(t);o.stop(t+.1)}
 // a deep bull bellow, generated: a gliding low voice through two mouth formants with a slow vibrato and breath.
-// sounds/bellow.wav is a real recording (Freesound 867553 "COW_MOO" by calebmills99, CC0), played a little lower for a bull.
+// sounds/bellow.mp3 is a real recording (Freesound 867553 "COW_MOO" by calebmills99, CC0), played a little lower for a bull.
 // Set bellowFile to false to use the generated voice below instead.
 const bellowFile=true;
-function bellow(vol,pitch=1,delay=0){if(!ac||!cfg.sound)return;if(bellowFile){playOnce('bellow.wav',vol*1.1,pitch*.86,delay);return}
+function bellow(vol,pitch=1,delay=0){if(!ac||!cfg.sound)return;if(bellowFile){playOnce('bellow.mp3',vol*1.1,pitch*.86,delay);return}
  const t=ac.currentTime+delay,d=1.7,o=ac.createOscillator(),o2=ac.createOscillator(),vib=ac.createOscillator(),vg=ac.createGain(),f1=ac.createBiquadFilter(),f2=ac.createBiquadFilter(),lp=ac.createBiquadFilter(),g=ac.createGain(),mix=ac.createGain();
  o.type='sawtooth';o2.type='square';const f0=92*pitch;[o,o2].forEach((x,i)=>{x.frequency.setValueAtTime(f0*(i?.5:1),t);x.frequency.linearRampToValueAtTime(f0*1.45*(i?.5:1),t+.45);x.frequency.linearRampToValueAtTime(f0*1.3*(i?.5:1),t+1.1);x.frequency.linearRampToValueAtTime(f0*.85*(i?.5:1),t+d)});
  vib.frequency.value=5.2;vg.gain.value=3*pitch;vib.connect(vg);vg.connect(o.frequency);

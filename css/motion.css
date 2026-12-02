@@ -15,6 +15,14 @@
 /* Light-up words: plain inline spans whose opacity follows the scroll. */
 .m-wl{display:inline}
 
+/* ---------- springs ----------
+   CSS versions of Motion springs (sampled into linear(), the way Motion's css-spring tool makes them).
+   Used for things people hover and press again and again, so they settle naturally even when interrupted. */
+:root{
+  --m-spring:linear(0, 0.052, 0.171, 0.316, 0.464, 0.598, 0.712, 0.805, 0.875, 0.927, 0.964, 0.988, 1.003, 1.011, 1.014, 1.015, 1.014, 1.012, 1.01, 1.008, 1.006, 1.004, 1.003, 1.002, 1);--m-spring-t:405ms;
+  --m-spring-soft:linear(0, 0.028, 0.097, 0.192, 0.298, 0.408, 0.515, 0.613, 0.7, 0.776, 0.84, 0.892, 0.933, 0.965, 0.989, 1.006, 1.017, 1.024, 1.027, 1.028, 1.028, 1.026, 1.023, 1.02, 1.017, 1.014, 1.011, 1.008, 1.006, 1.005, 1.003, 1.002, 1);--m-spring-soft-t:535ms}
+@supports not (transition-timing-function:linear(0, 1)){:root{--m-spring:cubic-bezier(.2,.8,.2,1);--m-spring-soft:cubic-bezier(.2,.8,.2,1)}}
+
 /* ---------- cursor: dot + trailing ring ---------- */
 #cursor{display:none!important}
 .m-cursor-dot,.m-cursor-ring{position:fixed;left:0;top:0;z-index:2147483000;pointer-events:none;opacity:0;will-change:transform}
@@ -39,14 +47,14 @@ body.m-cursor-on.m-text .m-cursor-dot{opacity:0}
   background:linear-gradient(90deg,var(--accent,#a78bfa),var(--accent2,var(--accent,#a78bfa)))}
 .m-rail{position:fixed;right:clamp(10px,1.6vw,26px);top:50%;transform:translateY(-50%);z-index:25;display:flex;flex-direction:column;align-items:flex-end;gap:12px;transition:opacity .3s}
 .m-rail button{all:unset;display:flex;align-items:center;gap:10px;padding:4px 0;color:var(--fg,#14142b);opacity:.42;font:600 11px/1 var(--font,"Space Grotesk",sans-serif);letter-spacing:.08em;transition:opacity .3s,color .3s}
-.m-rail .m-lab{opacity:0;transform:translateX(8px);transition:opacity .3s,transform .3s;text-transform:uppercase;letter-spacing:.14em;font-size:10px}
-.m-rail .m-tick{display:block;width:16px;height:2px;border-radius:2px;background:currentColor;transition:width .45s cubic-bezier(.2,.8,.2,1)}
+.m-rail .m-lab{opacity:0;transform:translateX(8px);transition:opacity .2s,transform var(--m-spring-t) var(--m-spring);text-transform:uppercase;letter-spacing:.14em;font-size:10px}
+.m-rail .m-tick{display:block;width:16px;height:2px;border-radius:2px;background:currentColor;transform-origin:right center;transition:transform var(--m-spring-soft-t) var(--m-spring-soft)}
 .m-rail button:hover,.m-rail button:focus-visible{opacity:.85}
 .m-rail button:hover .m-lab,.m-rail button:focus-visible .m-lab{opacity:1;transform:none}
 .m-rail .m-lab{position:absolute;right:100%;margin-right:10px;padding:6px 10px;border-radius:999px;background:var(--surface,#fff);box-shadow:0 6px 24px #0000001a;pointer-events:none}
 .m-rail button{position:relative}
 .m-rail button.on{opacity:1;color:var(--accent,#5b4ff5)}
-.m-rail button.on .m-tick{width:36px}
+.m-rail button.on .m-tick{transform:scaleX(2.25)}
 body.overlay-open .m-rail{opacity:0;pointer-events:none}
 @media (max-width:1199px){.m-rail{display:none}}
 
@@ -203,9 +211,10 @@ body.overlay-open .m-monitor{opacity:0}
 #worldView.theme-salon .m-menu-head i{font-style:normal;color:#c9a24a}
 #worldView.theme-salon #services .m-menu .service{min-height:0;padding:18px 0;align-items:center}
 #worldView.theme-salon #services .m-menu .service .num{display:none}
-#worldView.theme-salon .m-menu .service{cursor:default;outline:none;position:relative;transition:padding-left .3s,background-color .3s}
+#worldView.theme-salon .m-menu .service{cursor:default;outline:none;position:relative;transition:background-color .3s}
+#worldView.theme-salon #services .m-menu .service > *{transition:transform var(--m-spring-t) var(--m-spring)}
+#worldView.theme-salon #services .m-menu .service.m-on > *{transform:translateX(16px)}
 #worldView.theme-salon .m-menu .service h3:after{transform:translateY(-4px) scaleX(var(--lead,1));transform-origin:left center}
-#worldView.theme-salon #services .m-menu .service.m-on{padding-left:16px}
 #worldView.theme-salon .m-menu .service.m-on h3{color:#d4607c}
 #worldView.theme-salon .m-menu .service.m-on:before{content:"";position:absolute;left:0;top:22px;bottom:22px;width:3px;border-radius:3px;background:#d4607c}
 #worldView.theme-salon .m-menu .service:focus-visible{box-shadow:0 0 0 2px #c9a24a;border-radius:10px}
@@ -285,6 +294,7 @@ body.m-cursor-on:not(.m-text) .m-scissors{opacity:1}
 #worldView.theme-illus .m-page-r .service:nth-child(odd){rotate:-1.2deg}#worldView.theme-illus .m-page-r .service:nth-child(even){rotate:1.4deg}
 #worldView.theme-illus .m-page-r .service:after{content:"";position:absolute;top:-11px;left:50%;width:64px;height:20px;translate:-50% 0;rotate:-5deg;background:#ffd166aa;border:1px solid #243b4a22}
 #worldView.theme-illus .m-page-r .service{position:relative}
+#worldView.theme-illus .m-dico{width:1.6em;height:1.6em;display:inline-block;vertical-align:middle;fill:none;stroke:#243b4a;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
 .m-note{position:absolute;font:700 24px/1 "Caveat",cursive;color:#e76f51;white-space:nowrap;pointer-events:none}
 .m-note-a{top:clamp(30px,4vw,48px);right:clamp(14px,3vw,36px);rotate:-6deg}
 .m-note-b{bottom:10px;right:24px;rotate:4deg;color:#2a9d8f}
@@ -497,7 +507,7 @@ body.m-cursor-on:not(.m-text) .m-blob{opacity:1}
 #worldView.theme-future .m-deco{display:flex;flex-direction:column;justify-content:space-between;gap:10px}
 #worldView.theme-future .m-deco small{font:500 10px "Share Tech Mono",monospace;letter-spacing:.22em;color:#ff2bd6}
 .m-clock{font:700 clamp(24px,2.6vw,34px)/1 "Orbitron",sans-serif;color:#00e5ff;text-shadow:0 0 14px #00e5ff88}
-.m-clock-bar{display:block;height:3px;background:#00e5ff22}.m-clock-bar i{display:block;height:100%;background:#00e5ff;transition:width .4s}
+.m-clock-bar{display:block;height:3px;background:#00e5ff22}.m-clock-bar i{display:block;width:100%;height:100%;background:#00e5ff;transform-origin:left center;transform:scaleX(0);transition:transform .4s}
 .m-radar{position:relative;flex:1;min-height:90px;border-radius:50%;aspect-ratio:1;max-height:120px;align-self:center;border:1px solid #00e5ff66;background:repeating-radial-gradient(circle,transparent 0 18px,#00e5ff22 18px 19px);overflow:hidden}
 .m-sweep{position:absolute;inset:0;background:conic-gradient(from 0deg,#00e5ff66,transparent 25%);animation:spin 3s linear infinite;border-radius:50%}
 .m-radar b{position:absolute;left:var(--x);top:var(--y);width:6px;height:6px;margin:-3px;border-radius:50%;background:#ff2bd6;box-shadow:0 0 10px #ff2bd6;animation:m-blip 3s ease-in-out infinite}
@@ -603,3 +613,24 @@ body.m-cursor-on:not(.m-text) .m-blob{opacity:1}
   .m-cursor-ring,.m-cursor-dot{transition:none}
   .m-progress{display:none}
 }
+
+/* ---------- animated icons (api.icons): services + Offers, drawn per world ---------- */
+#worldView .service > i .m-ico{display:block;width:1.15em;height:1.15em;overflow:visible}
+#worldView .m-offer-ico{display:grid;place-items:center;width:60px;height:60px;margin:0 auto 14px;font-style:normal}
+#worldView .m-offer-ico .m-ico{width:64%;height:64%;overflow:visible}
+#worldView.theme-modern .m-offer-ico{border-radius:16px;background:linear-gradient(135deg,#5b4ff5,#10b8a6);color:#fff}
+#worldView.theme-elegant .m-offer-ico{width:64px;height:64px}#worldView.theme-elegant .m-offer-ico .m-ico{width:100%;height:100%}
+#worldView.theme-hospital .m-offer-ico{border-radius:50%;background:#e6f7f8;color:#0b95a6}
+#worldView.theme-salon .m-offer-ico{border-radius:50%;background:#1f2a44;color:#e2c27a}
+#worldView.theme-salon #services .service > i .m-ico{width:62%;height:62%}
+#worldView.theme-illus .m-offer-ico{color:#e76f51}#worldView.theme-illus .m-offer-ico .m-ico{width:100%;height:100%}
+#worldView.theme-mandala .m-offer-ico{border-radius:50%;background:#f2a516;color:#2a1f4d;border:2px solid #2a1f4d}
+#worldView.theme-arch .m-offer-ico{color:#8bbcff}#worldView.theme-arch .m-offer-ico .m-ico{width:100%;height:100%}
+#worldView.theme-funny .m-offer-ico{border-radius:50%;background:#ffe45e;border:3px solid #2b1b3d}
+#worldView.theme-kids .m-offer-ico{border-radius:50%;background:#fff;box-shadow:0 5px 0 #0000001a}
+#worldView.theme-future .m-offer-ico{color:#00e5ff}#worldView.theme-future .m-offer-ico .m-ico{width:100%;height:100%}
+#worldView.theme-future .m-ico-neon{filter:drop-shadow(0 0 4px currentColor)}
+#worldView.theme-future.m-day .m-offer-ico{color:#008a9e}
+#worldView.theme-modern .service > i .m-ico,#worldView.theme-hospital .service > i .m-ico,#worldView.theme-mandala .service > i .m-ico{width:64%;height:64%}
+#worldView.theme-funny .service > i .m-ico,#worldView.theme-funny .m-offer-ico .m-ico{width:74%;height:74%}
+#worldView.theme-kids .service > i .m-ico,#worldView.theme-kids .m-offer-ico .m-ico{width:70%;height:70%}

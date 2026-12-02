@@ -67,7 +67,7 @@ button,a{font:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none
 #patrolBuddy svg{width:100%;height:100%;overflow:visible}#patrolBuddy .buddy-glow{animation:buddyPulse 2.5s ease-in-out infinite;transform-origin:50% 50%}
 @keyframes buddyPatrol{0%,100%{right:18px;bottom:22px;transform:rotate(-3deg)}20%{right:24px;bottom:30px;transform:rotate(3deg)}45%{right:calc(100vw - 104px);bottom:25px;transform:scaleX(-1) rotate(-2deg)}70%{right:calc(100vw - 104px);bottom:calc(100vh - 145px);transform:scaleX(-1) rotate(2deg)}90%{right:18px;bottom:calc(100vh - 145px);transform:rotate(0)}}
 @keyframes buddyPulse{50%{opacity:.35;transform:scale(1.1)}}
-#cursorCore{transition:border-radius .15s, width .15s,height .15s;will-change:left,top}body.cursor-hover .cursor-core{width:44px;height:44px}
+#cursorCore{transition:border-radius .15s, width .15s,height .15s;will-change:translate}body.cursor-hover .cursor-core{width:44px;height:44px}
 @media(max-width:900px){.worldgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.hubhero{grid-template-columns:1fr}.heroart{min-height:300px}.orb{width:min(55vw,300px)}#patrolBuddy{width:58px;height:88px;right:8px;bottom:12px}}
 @media(max-width:560px){.worldgrid{grid-template-columns:1fr}.world{min-height:220px}.topbar{gap:8px;padding:10px 12px}.brand>span:last-child{width:130px;height:42px}.topbar .navbtn,.topbar .ghostbtn{font-size:11px;padding:8px}.hubhero h1{font-size:clamp(3.3rem,17vw,5.5rem)}#patrolBuddy{opacity:.82}}
 

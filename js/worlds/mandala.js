@@ -367,5 +367,11 @@ DevoMotion.world('mandala', api => {
   sbtn.addEventListener('click', () => { amb.on ? amb.stop() : amb.start(); paint(); });
   offs.push(() => amb.close());
 
+  /* ---------- ICONS: line icons inside the round coloured badges; the Offers card gets a lotus. On hover the icon turns a full circle ---------- */
+  offs.push(api.icons(Object.assign({}, api.ICON_BASE, {
+    offer: '<path d="M24 39c-6-4-9.5-9.2-9.5-15.5 4.2 1 7.4 4 9.5 8.3 2.1-4.3 5.3-7.3 9.5-8.3 0 6.3-3.5 11.5-9.5 15.5z"/><path d="M24 31.8c-2.8-4.3-3.3-9.6 0-16.3 3.3 6.7 2.8 12 0 16.3zM8.5 30.5c3.3-1.3 7.6-.5 10.6 2.6M39.5 30.5c-3.3-1.3-7.6-.5-10.6 2.6"/>' }),
+    { width: 2.2,
+      hover: s => gsap.fromTo(s, { rotation: 0 }, { rotation: 360, duration: 1.1, ease: 'power2.inOut', transformOrigin: '50% 50%' }) }));
+
   return () => offs.forEach(f => f());
 });

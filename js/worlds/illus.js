@@ -244,6 +244,31 @@ DevoMotion.world('illus', api => {
     inOut(book, t, 'top 78%', 'bottom 12%');
   }
 
+  /* ---------- ICONS: hand-drawn doodles ----------
+     The prototype cards and About cards use emoji and font symbols elsewhere; here each one is redrawn as a single
+     loose pen line (one stroke per edge, a little uneven, never quite symmetrical), in the page's own ink colour. */
+  const DOODLES = {
+    guard: 'M24 6.5c5 2.6 9.8 3.4 15.2 3.1.6 11.8-3.2 22.7-15.4 30.6C12 32.6 8.4 21.9 8.9 9.8c5.4.4 10.3-.6 15.1-3.3zM17.5 24.2l4.6 4.3 8.9-10.1',
+    interior: 'M8.6 23.4L24.3 9.1l15.4 13.8M12.4 20.3l.5 18.6 22.6-.4-.3-18.9M21 38.6v-9.3c2.4-.6 4.4-.3 6.1.4l.3 8.7',
+    pica: 'M7.8 22.6c10.9-.8 21.8-.6 32.6.3l-.9 14.2c-10.6.7-21 .6-31.2-.2zM15.6 22.4l1-11.8c5.2.4 10.4.3 15.5-.3l.6 12M12.5 27.4h.1M17.8 27.6h.1M23.2 27.3h.1M28.7 27.7h.1M34 27.4h.1M15.4 32.6l17.5.3',
+    sahakarya: 'M9.6 11.2l5.8-.3.3 5.9-6 .2zM20.8 13.6l17.4.5M10.7 22.9l2.3 2.6 4.4-5.4M21.3 24.1l14.9-.3M9.9 33.1l5.7.3-.2 5.6-5.8-.4zM20.6 35.7l12.2.2',
+    apparel: 'M17.8 8.6c1.9 3.3 10.6 3.6 12.6-.2l9.3 5.3-3.4 7.4-4.6-2.1.6 20.8c-6.8 1-12.9.9-17.6-.1l.3-20.6-4.8 2.3-3.3-7.7z',
+    hospital: 'M10.5 40.2l.4-26.8 26.9-.5.6 27.1M7.4 40.6l33.6-.3M24.2 17.9v9.4M19.6 22.8l9.5-.2M21.1 40.3l.2-7.1 6.3-.2.4 7.1',
+    salonpro: 'M13.4 32.1c3.3-.4 5.8 1.8 5.5 4.8-.3 3-3.4 4.8-6.4 4.1-2.9-.7-4.2-3.3-3.2-5.8.8-2 2.3-2.9 4.1-3.1zM35.1 31.6c2.7.5 4.3 3.2 3.4 5.8-.9 2.5-3.9 3.6-6.3 2.6-2.5-1-3.4-3.6-2.3-5.9.9-1.9 3-2.8 5.2-2.5zM17.7 33.1L33.9 8.4M30.6 32.2L14.2 9.1',
+    restaurant: 'M26.9 13.6c7.1.2 12.4 5.4 12.2 11.9-.2 6.7-5.9 11.6-12.8 11.3-6.6-.3-11.6-5.6-11.3-11.9.3-6.4 5.3-11.5 11.9-11.3zM22.8 22.1c1.6-2.3 5.1-3 7.6-1.4M8.3 9.6l.4 9.1c.2 1.8 1.1 2.7 2.6 2.8M12.9 9.4l-.2 9.3M10.9 21.4l-.4 18.1',
+    crmcrat: 'M17.6 13.2c2.6-.1 4.4 2 4.2 4.6-.2 2.5-2.3 4.2-4.6 4-2.4-.2-3.9-2.4-3.6-4.7.3-2.2 1.9-3.8 4-3.9zM9.4 35.8c.4-6.8 3.8-10.2 8.6-10.1 4.6.1 7.6 3.6 7.9 10.4M31.3 15.4c2.2.1 3.7 1.9 3.5 4.1-.2 2.1-2 3.6-4 3.4-2-.2-3.3-2.1-3-4.1.3-2 1.7-3.5 3.5-3.4zM27.7 27.9c4.6-1.7 9.9.5 10.9 7.6',
+    pencil: 'M12.1 36.5l2.4-7.9L32.6 10.2c1.6-1.6 4.1-1.4 5.4.1 1.4 1.5 1.3 3.6-.2 5.1L19.8 33.6zM29.5 13.6l5.3 5.1M14.4 28.9l5.1 4.9',
+    book: 'M24.4 13.6c-4.8-3.1-10.3-3.9-16.1-3.2l.5 24.4c5.6-.5 10.9.4 15.6 3.4 4.7-3 10-3.8 15.7-3.5l-.6-24.1c-5.6-.5-10.8.3-15.1 3zM24.4 13.6l-.1 24.6',
+    star: 'M24.6 7.8l4.9 10.6 11.4 1.2-8.7 7.4 2.8 11.4-10.1-6-9.6 6.4 2.4-11.6-8.9-7.1 11.6-1.5z',
+  };
+  const TILT = [-3, 2, -1, 4, -2, 1, 3, -4, 2, -2, 3, -1];   // each one sits a little differently, like stickers placed by hand
+  const doodle = (k, i) => `<svg class="m-dico" viewBox="0 0 48 48" aria-hidden="true" style="rotate:${TILT[i % TILT.length]}deg"><path d="${DOODLES[k]}"/></svg>`;
+  const swapped = [];
+  const swap = (el, k, i) => { if (!el || !DOODLES[k]) return; swapped.push([el, el.innerHTML]); el.innerHTML = doodle(k, i); };
+  q('.picker .project').forEach((p, i) => swap(p.querySelector('.pico'), p.dataset.app, i));
+  q('.highlights .service > i').forEach((el, i) => swap(el, ['pencil', 'book', 'star'][i], i + 9));
+  offs.push(() => swapped.forEach(([el, html]) => { el.innerHTML = html; }));
+
   /* ---------- POINTER: paint trail (C7) ----------
      Watercolour version: the brush lays down wet pigment that bleeds a little into the paper, pools darker at its drying edges,
      shows the paper grain, and fades away — like a wash on cold-press paper. Every frame the old paint is spread and faded on the
@@ -360,6 +385,16 @@ DevoMotion.world('illus', api => {
       c2.globalAlpha = 1;
     }));
   }
+
+  /* ---------- ICONS: the service and Offers icons as wobbly pen doodles (one line per edge); they draw themselves like a pen, and wiggle on hover ---------- */
+  offs.push(api.icons({
+    web: '<path d="M7.6 10.8c11-.9 22.4-.7 33.6.3l-.7 26.9c-11.2.8-22.3.7-33.3-.3zM7.9 17.2c11.1.4 22.2.3 33.2-.2M12.4 24.4l13.8-.4M12.8 30.6l19.6.3M11.3 13.9h.1M14.8 14.1h.1"/>',
+    app: '<path d="M7.2 9.6c11.4-.6 22.8-.4 34.1.4l-.6 29.2c-11.3.5-22.5.4-33.6-.3zM7.5 15.6c11.2.3 22.3.2 33.4-.3M14.3 33.1l-.2-6.2M21.1 33.4l.3-11.6M28.2 33l-.1-8.3M35 33.3l-.4-14.1"/>',
+    mobile: '<path d="M16.4 5.6c5.3-.6 10.4-.5 15.4.2 1.2 10.6 1.1 21.4-.2 32.1-.2 2.4-1.4 4.3-4.2 4.6-3.6.4-6.9.3-10-.2-1.9-.3-2.8-1.6-3-4.1-.6-10.9-.4-21.7 2-32.6zM21.2 9.9l5.8-.3M23.9 36.9h.2"/>',
+    custom: '<path d="M17.4 14.6l-9.1 9.8 9.6 8.5M30.9 15.3l9.3 8.7-9.8 9.4M27.4 10.6l-6.6 26.9"/>',
+    offer: '<path d="M8.6 22.1l-.4-12.6 13.6-.9 18 17.2-15 14.6zM15.9 15.4c1.6-.2 2.7.9 2.6 2.4-.2 1.4-1.4 2.3-2.8 2.1-1.4-.2-2.2-1.4-1.9-2.6.2-1.1 1.1-1.8 2.1-1.9z"/>',
+  }, { width: 2.3,
+    hover: s => gsap.fromTo(s, { rotation: -7 }, { rotation: 0, duration: 0.7, ease: 'elastic.out(1,0.3)', transformOrigin: '50% 60%' }) }));
 
   return () => offs.forEach(f => f());
 }, { customEnter: true });

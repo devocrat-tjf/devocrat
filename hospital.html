@@ -2,7 +2,7 @@
 <html lang="en-IN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>DEVOCRAT Hospital – Walk-through 3D World | DEVOCRAT</title>
 <meta name="description" content="Walk through the DEVOCRAT Hospital in 3D: reception (about us), laboratory (live app demos), consultation room (talk to us), pharmacy (services), X-ray room (how we work) and billing (offers). Website &amp; app development, Bangalore &amp; Coimbatore.">
 <link rel="canonical" href="https://devocrat-tjf.github.io/devocrat/hospital.html">
@@ -52,7 +52,7 @@ body.touch #mini{top:max(70px,calc(env(safe-area-inset-top) + 58px));bottom:auto
 .card p{margin:0 0 14px;color:var(--ink2)}
 #bigmap{width:100%;aspect-ratio:36/28;display:block;border-radius:14px;background:var(--mint);cursor:pointer}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-.cta{min-height:48px;padding:0 22px;border-radius:999px;border:0;background:var(--teal);color:#fff;font-weight:800}
+.cta{min-height:48px;padding:0 22px;border-radius:999px;border:0;background:#087c89;color:#fff;font-weight:800}
 .ghost{min-height:48px;padding:0 20px;border-radius:999px;border:1px solid var(--line);background:#fff;font-weight:700}
 /* intro */
 #intro .card{text-align:center}
@@ -131,7 +131,7 @@ body.working #top,body.working #mini,body.working #joy,body.working #room{displa
 <header id="top">
  <div class="brandrow"><button class="chip" id="bWorlds" aria-label="All worlds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg><span class="t">All worlds</span></button>
   <div class="brand"><div class="logo wm"><span class="d">DEV</span><span class="o">OCRAT</span></div><small>Hospital</small></div></div>
- <div class="btns"><button class="chip" id="bText" title="Read as text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="t">Text</span></button><button class="chip" id="bMap" title="Map (M)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4l-6 2v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span class="t">Map</span></button>
+ <div class="btns"><button class="chip" id="bVR" hidden title="Walk through it in a VR headset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8.5c0-1.4 1.1-2.5 2.5-2.5h13C19.9 6 21 7.1 21 8.5v6c0 1.4-1.1 2.5-2.5 2.5h-3.2l-2-2.6h-2.6l-2 2.6H5.5C4.1 17 3 15.9 3 14.5z"/><circle cx="8" cy="11.5" r="1.6"/><circle cx="16" cy="11.5" r="1.6"/></svg><span class="t">VR</span></button><button class="chip" id="bText" title="Read as text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="t">Text</span></button><button class="chip" id="bMap" title="Map (M)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4l-6 2v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span class="t">Map</span></button>
   <button class="chip" id="bSound" title="Sound" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7M18.5 6a9 9 0 010 12" class="w"/></svg></button></div>
 </header>
 <div id="room"><b></b><span></span></div>
@@ -155,20 +155,27 @@ body.working #top,body.working #mini,body.working #joy,body.working #room{displa
  <div class="who"><button data-who="m" aria-pressed="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="18" r="10" fill="#3a2a1e"/><circle cx="32" cy="20" r="9" fill="#c08a62"/><path d="M14 60c0-12 8-22 18-22s18 10 18 22z" fill="#0b8f9f"/></svg>A man</button>
   <button data-who="f" aria-pressed="false"><svg viewBox="0 0 64 64"><path d="M20 22c0-9 5-14 12-14s12 5 12 14v14H20z" fill="#2a1c14"/><circle cx="32" cy="21" r="9" fill="#c99070"/><path d="M14 60c0-12 8-22 18-22s18 10 18 22z" fill="#c9476a"/></svg>A woman</button></div>
  <div class="row" style="justify-content:center"><button class="cta" id="bEnterS">Enter with sound</button><button class="ghost" id="bEnterM">Enter muted</button></div>
- <div class="row" style="justify-content:center;margin-top:8px"><button class="ghost" id="bText0" style="min-height:38px;font-size:13px">Read as text instead</button></div>
+ <div class="row" style="justify-content:center;margin-top:8px"><button class="ghost" id="bText0" style="min-height:38px;font-size:13px">Read as text instead</button><button class="ghost" id="bEnterVR" hidden style="min-height:38px;font-size:13px">Enter in VR</button></div>
  <p class="keys" id="keysPC">Walk with <kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>W</kbd> <kbd>S</kbd>), turn with <kbd>←</kbd> <kbd>→</kbd>, hold <kbd>Shift</kbd> to hurry. Drag to look around, <kbd>M</kbd> for the map.</p>
  <p class="keys" id="keysTouch" hidden>Move with the joystick (push further to hurry). Drag the screen to look around. Tap the map to walk to a room.</p>
- <p class="keys" style="font-size:11px;opacity:.6;margin-top:6px">Ambience recordings from Freesound, incl. “hospital room ambience” by nixeno (CC BY 4.0). Characters &amp; motions: Mixamo.</p>
+ <p class="keys" style="font-size:11px;color:#5f6f72;margin-top:6px">Ambience recordings from Freesound, incl. “hospital room ambience” by nixeno (CC BY 4.0). Characters &amp; motions: Mixamo.</p>
 </div></section>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/meshopt_decoder.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/BufferGeometryUtils.js"></script>
+<script async src="https://cdn.jsdelivr.net/npm/es-module-shims@1.10.0/dist/es-module-shims.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import { THREE, runMain } from './js/three-legacy.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import * as BGU from 'three/addons/utils/BufferGeometryUtils.js';
+Object.assign(THREE, { RoomEnvironment, GLTFLoader, SkeletonUtils, BufferGeometryUtils: { ...BGU, mergeBufferGeometries: BGU.mergeGeometries } });
+window.MeshoptDecoder = MeshoptDecoder;
+runMain();
+</script>
 <script src="js/content.js"></script>
 <script src="js/nav.js"></script>
-<script>
+<script type="text/x-three-main">
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const isTouch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;if(isTouch){document.body.classList.add('touch');$('#keysPC').hidden=true;$('#keysTouch').hidden=false}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,V3=THREE.Vector3;
@@ -182,7 +189,7 @@ const lowQ=isTouch||devicePixelRatio>2;
 // Lite mode — phones by default (?lite=0 / ?lite=1 override): normal-resolution render, no shadows, half the lights, fewer waiting visitors
 const LITE=(()=>{const q=new URLSearchParams(location.search).get('lite');return q==='1'?true:q==='0'?false:isTouch})();
 const renderer=new THREE.WebGLRenderer({canvas:$('#gl'),antialias:!lowQ,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,LITE?1:lowQ?1.5:2));
-renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.82;renderer.shadowMap.enabled=!LITE;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.82;renderer.shadowMap.enabled=!LITE;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xdfe9ea);scene.fog=new THREE.Fog(0xdfe9ea,40,90);
 const camera=new THREE.PerspectiveCamera(60,1,.08,120);
 // reflections: a soft studio-room environment, so polished floors, glass, steel and quartz pick up the room's light like the real thing
@@ -195,7 +202,7 @@ const std=(c,r=.75,m=0,x={})=>new THREE.MeshStandardMaterial(Object.assign({colo
 const M={wall:std(0xf3f6f6,.92),wallMint:std(0xdff1ee,.9),teal:std(0x0b8f9f,.55),tealD:std(0x06606b,.6),gold:std(0xd2ab55,.35,.6),white:std(0xffffff,.5),steel:std(0xc9d1d4,.35,.7),dark:std(0x2a3335,.6),wood:std(0xb27a4b,.6),woodL:std(0xd9b48a,.65),glass:new THREE.MeshPhysicalMaterial({color:C(0xdff4f6),roughness:.05,metalness:0,transparent:true,opacity:.28,depthWrite:false}),
  seat:std(0x0b8f9f,.7),ceil:std(0xf7f9f9,.95),lamp:new THREE.MeshBasicMaterial({color:0xffffff}),screen:new THREE.MeshBasicMaterial({color:C(0x1b2b30)}),plant:std(0x3e8a4e,.85),pot:std(0xe7e1d6,.7),red:std(0xd8344a,.6),green:std(0x2aa35a,.6)};
 function cnv(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);return c}
-function tex(c,rep){const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping}return t}
+function tex(c,rep){const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping}return t}
 function box(w,h,d,m,x=0,y=0,z=0,p=scene,cast=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;p.add(o);return o}
 function cyl(rt,rb,h,m,x=0,y=0,z=0,p=scene,seg=20){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
 function grp(x=0,y=0,z=0,ry=0,p=scene){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry;p.add(g);return g}
@@ -391,7 +398,7 @@ function sign(r,x,z,ry,w=2.4){const t=signTex(r.name,r.sub,r.col);const g=grp(x,
 
 /* ================= furniture ================= */
 const leafT=new THREE.CanvasTexture(cnv(128,256,(x,w,h)=>{x.clearRect(0,0,w,h);const g=x.createLinearGradient(0,0,w,0);g.addColorStop(0,'#2f6b34');g.addColorStop(.5,'#4f9a4a');g.addColorStop(1,'#2c6331');x.fillStyle=g;x.beginPath();x.moveTo(w/2,4);x.bezierCurveTo(w*1.02,h*.3,w*.92,h*.8,w/2,h-4);x.bezierCurveTo(w*.08,h*.8,-w*.02,h*.3,w/2,4);x.fill();
- x.strokeStyle='rgba(200,240,190,.55)';x.lineWidth=3;x.beginPath();x.moveTo(w/2,10);x.lineTo(w/2,h-10);x.stroke()}));leafT.encoding=THREE.sRGBEncoding;
+ x.strokeStyle='rgba(200,240,190,.55)';x.lineWidth=3;x.beginPath();x.moveTo(w/2,10);x.lineTo(w/2,h-10);x.stroke()}));leafT.colorSpace=THREE.SRGBColorSpace;
 const leafM=new THREE.MeshStandardMaterial({map:leafT,alphaTest:.5,side:THREE.DoubleSide,roughness:.6});
 // more species: fiddle-leaf fig, snake plant and areca palm leaves (drawn in code), and five pot finishes
 const figT=new THREE.CanvasTexture(cnv(128,160,(x,w,h)=>{x.clearRect(0,0,w,h);const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,'#2f5e2c');g.addColorStop(.6,'#3f7a37');g.addColorStop(1,'#25502a');x.fillStyle=g;x.beginPath();x.moveTo(w/2,h-4);x.bezierCurveTo(-10,h*.75,0,h*.1,w*.45,6);x.bezierCurveTo(w*.6,0,w+10,h*.15,w*.95,h*.5);x.bezierCurveTo(w*.9,h*.85,w*.6,h*.9,w/2,h-4);x.fill();
@@ -399,7 +406,7 @@ const figT=new THREE.CanvasTexture(cnv(128,160,(x,w,h)=>{x.clearRect(0,0,w,h);co
 const snakeT=new THREE.CanvasTexture(cnv(48,256,(x,w,h)=>{x.clearRect(0,0,w,h);x.beginPath();x.moveTo(w/2,0);x.quadraticCurveTo(w,h*.3,w-4,h);x.lineTo(4,h);x.quadraticCurveTo(0,h*.3,w/2,0);x.save();x.clip();x.fillStyle='#d9c95a';x.fillRect(0,0,w,h);x.fillStyle='#2f5a33';x.fillRect(5,0,w-10,h);
  for(let i=0;i<22;i++){x.fillStyle=`rgba(${RND()<.5?150:20},${RND()<.5?190:60},${RND()<.5?120:30},.45)`;x.fillRect(5,i*12+RND()*6,w-10,3+RND()*4)}x.restore()}));
 const palmT=new THREE.CanvasTexture(cnv(96,256,(x,w,h)=>{x.clearRect(0,0,w,h);x.strokeStyle='#6f8f3a';x.lineWidth=3;x.beginPath();x.moveTo(w/2,h);x.lineTo(w/2,0);x.stroke();for(let i=0;i<22;i++){const yy=h-8-i*11.2,L=(1-i/24)*w*.48;['#5f9a42','#4e8a38'].forEach((col,k)=>{x.strokeStyle=col;x.lineWidth=4;x.beginPath();x.moveTo(w/2,yy);x.quadraticCurveTo(w/2+(k?1:-1)*L*.6,yy-6,w/2+(k?1:-1)*L,yy+10);x.stroke()})}}));
-[figT,snakeT,palmT].forEach(t=>t.encoding=THREE.sRGBEncoding);
+[figT,snakeT,palmT].forEach(t=>t.colorSpace=THREE.SRGBColorSpace);
 const leafKind={fig:new THREE.MeshStandardMaterial({map:figT,alphaTest:.5,side:THREE.DoubleSide,roughness:.4}),snake:new THREE.MeshStandardMaterial({map:snakeT,alphaTest:.5,side:THREE.DoubleSide,roughness:.55}),palm:new THREE.MeshStandardMaterial({map:palmT,alphaTest:.45,side:THREE.DoubleSide,roughness:.6})};
 const potMs=[std(0xf6f2ea,.35),std(0xb5643c,.85),std(0x242424,.75),null,std(0x9c9891,.92)];   /* white ceramic, terracotta, matte black, brushed brass (M.gold), concrete */
 function plant(x,z,s=1,p=scene,y=0,noSolid){const h0=Math.abs(Math.round(x*7.3+z*3.1+y*5)),kind=h0%4,g=grp(x,y,z,(h0%7)*.9,p),pm=potMs[h0%5]||M.gold;
@@ -446,7 +453,7 @@ const velvetBase=(()=>{const c=document.createElement('canvas');c.width=c.height
  for(let i=0;i<2600;i++){const v=150+RND()*105|0;x.fillStyle=`rgba(${v},${v},${v},${.05+RND()*.12})`;const r=4+RND()*26;x.beginPath();x.ellipse(RND()*256,RND()*256,r,r*(.3+RND()*.5),RND()*3.14,0,7);x.fill()}
  for(let i=0;i<420;i++){x.strokeStyle=`rgba(255,255,255,${.04+RND()*.06})`;x.lineWidth=1+RND()*2;x.beginPath();const X=RND()*256,Y=RND()*256;x.moveTo(X,Y);x.quadraticCurveTo(X+RND()*30-15,Y+20,X+RND()*20-10,Y+40+RND()*30);x.stroke()}
  return c})();
-function velvet(hex,seed=0,sheen=0xcfe9e4){const t=new THREE.CanvasTexture(velvetBase);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.repeat.set(1.6+(seed%3)*.25,1.6);t.offset.set((seed*.37)%1,(seed*.61)%1);t.rotation=(seed%5)*.4;
+function velvet(hex,seed=0,sheen=0xcfe9e4){const t=new THREE.CanvasTexture(velvetBase);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.repeat.set(1.6+(seed%3)*.25,1.6);t.offset.set((seed*.37)%1,(seed*.61)%1);t.rotation=(seed%5)*.4;
  return new THREE.MeshPhysicalMaterial({color:C(hex),map:t,roughness:.92,metalness:0,sheen:new THREE.Color(sheen).multiplyScalar(.55),side:THREE.DoubleSide,envMapIntensity:.35})}
 const shade=(hex,k)=>{const c=new THREE.Color(hex);const h={};c.getHSL(h);c.setHSL(h.h+(k-.5)*.025,h.s*(.9+k*.2),h.l*(.88+k*.24));return c.getHex()};
 // a curved upholstered surface between angles ±A round the seat: radius r(θ,v), height from y0 to top(θ)
@@ -522,13 +529,13 @@ const deckTex=(()=>{const c=document.createElement('canvas');c.width=1024;c.heig
   const end=X0+off+r.length*(kw+gap);if(end<X0+904)key(end,Y,X0+904-end,kw,'')});
  key(X0+150,Y0+32+4*(kw+gap),560,kw,'');key(X0,Y0+32+4*(kw+gap),140,kw,'');key(X0+720,Y0+32+4*(kw+gap),184,kw,'');
  rr(x,312,430,400,230,16);x.fillStyle='#bfc4c8';x.fill();x.strokeStyle='#a2a7ab';x.lineWidth=3;x.stroke();   /* trackpad */
- const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t})();
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t})();
 const deckM=new THREE.MeshStandardMaterial({map:deckTex,roughness:.45,metalness:.35});
 function laptop(p,x,z,ry,label,shot,hex=0xc9ced3){const g=grp(x,.775,z,ry,p),body=finishM(hex);rbox(.36,.018,.25,.008,body,0,.01,0,g);const dkM=M['deck'+hex]||(M['deck'+hex]=Object.assign(deckM.clone(),{color:new THREE.Color(hex).lerp(new THREE.Color(0xffffff),.25)}));const dk=new THREE.Mesh(new THREE.PlaneGeometry(.34,.226),dkM);dk.rotation.x=-Math.PI/2;dk.position.set(0,.0238,.005);g.add(dk);const s=new THREE.Group();s.position.set(0,.02,-.12);s.rotation.x=-.3;g.add(s);rbox(.36,.24,.01,.006,body,0,.12,-.004,s);
  const sc=new THREE.Mesh(new THREE.PlaneGeometry(.33,.206),new THREE.MeshBasicMaterial({map:shot?shotTex(shot):screenTex([label||'DEVOCRAT','Prototype']),toneMapped:false}));sc.position.set(0,.12,.002);s.add(sc);
  const lg=new THREE.Mesh(new THREE.PlaneGeometry(.2,.133),lidM(hex));lg.rotation.y=Math.PI;lg.position.set(0,.125,-.0098);s.add(lg);g.userData.lid=s;   /* D mark · DEVOCRAT · THE JOINT FAMILY on the lid */g.userData.screen=sc;return g}
 // a real capture of the prototype's own start screen (models/hospital/screens/<id>-d.webp laptop, -m.webp phone)
-const shotL=new THREE.TextureLoader();function shotTex(f){const t=shotL.load('models/hospital/screens/'+f+'.webp');t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
+const shotL=new THREE.TextureLoader();function shotTex(f){const t=shotL.load('models/hospital/screens/'+f+'.webp');t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
 // a mouse on a leather pad, to the technician's right; it is moved by their hand (see mouseHand)
 function deskMouse(x,z){rbox(.3,.004,.24,.01,std(0x2b2723,.75),x-.02,.777,z+.01);const g=grp(x,.779,z,0);
  const b=new THREE.Mesh(new THREE.SphereGeometry(1,20,12,0,Math.PI*2,0,Math.PI/2),std(0x2a2c30,.35,.2));b.scale.set(.032,.02,.055);g.add(b);
@@ -540,7 +547,7 @@ const finishM=hex=>M['fin'+hex]||(M['fin'+hex]=std(hex,.32,.72,{envMapIntensity:
 const isLight=hex=>{const c=new THREE.Color(hex);return .299*c.r+.587*c.g+.114*c.b>.5};
 // the company's "D with a dot" mark from DEVOCRAT OS (models/hospital/screens/dmark.png)
 const dMarkImg=new Image();dMarkImg.src='models/hospital/screens/dmark.png';dMarkImg.onload=()=>UI.forEach(r=>r());
-const dMarkTex=shotL.load('models/hospital/screens/dmark.png');dMarkTex.encoding=THREE.sRGBEncoding;
+const dMarkTex=shotL.load('models/hospital/screens/dmark.png');dMarkTex.colorSpace=THREE.SRGBColorSpace;
 // the laptop lid: D mark, DEVOCRAT (DEV gold; OCRAT black on a light finish, ivory on a dark one) and THE JOINT FAMILY, as in the DEVOCRAT OS intro
 const lidTexs={};function lidTex(hex){return lidTexs[hex]||(lidTexs[hex]=uiScreen(512,340,(x,w,h)=>{x.clearRect(0,0,w,h);if(dMarkImg.complete&&dMarkImg.naturalWidth)x.drawImage(dMarkImg,w/2-62,18,124,124);
  wordmark(x,w/2,192,58,isLight(hex),'center');x.save();x.font=`700 25px ${F_TITLE}`;x.textAlign='center';x.textBaseline='middle';const t='T H E   J O I N T   F A M I L Y';if(isLight(hex)){x.shadowColor='rgba(60,40,10,.45)';x.shadowBlur=2}x.fillStyle=goldFill(x,254,25);x.fillText(t,w/2,256);x.restore()}))}
@@ -553,7 +560,7 @@ function deskPhone(x,z,ry,shot,hex=0x2a2a2c){const g=grp(x,.775,z,ry);box(.07,.0
  const cam=rbox(.026,.026,.002,.006,std(0x15161a,.3,.3),-.017,.052,-.0058,ph);g.userData.screen=sc;return g}
 /* ---- reception screens: drawn like real front-desk software, with a live clock ---- */
 const UI=[];   // screens that redraw themselves every 20 s (clock, queue)
-function uiScreen(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;
+function uiScreen(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
  const r=()=>{draw(c.getContext('2d'),w,h,new Date());t.needsUpdate=true};r();UI.push(r);return t}
 setInterval(()=>UI.forEach(r=>r()),20000);
 function rr(x,X,Y,W,H,R){x.beginPath();x.moveTo(X+R,Y);x.arcTo(X+W,Y,X+W,Y+H,R);x.arcTo(X+W,Y+H,X,Y+H,R);x.arcTo(X,Y+H,X,Y,R);x.arcTo(X,Y,X+W,Y,R);x.closePath()}
@@ -838,7 +845,7 @@ function visLook(i){const r=k=>{const x=Math.sin(i*12.9898+k*78.233)*43758.5453;
  return {cast:b[0],tint:t,hair:h===b[0]?null:h,hairCol:HAIRS[Math.floor(r(4)*HAIRS.length)]}}
 // re-dye: the texture is turned to grey (light/shade only) and multiplied by the new colour, so even black clothes can become pastel
 function recolor(m,hex,k=1.5,b=.16){const n=m.material.clone();n.color=new THREE.Color(hex).convertSRGBToLinear();n.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',
- `#ifdef USE_MAP\n vec4 texelColor=mapTexelToLinear(texture2D(map,vUv));float lum=dot(texelColor.rgb,vec3(.299,.587,.114));texelColor.rgb=vec3(clamp(lum*${k.toFixed(2)}+${b.toFixed(2)},0.,1.));diffuseColor*=texelColor;\n#endif`)};
+ `#ifdef USE_MAP\n vec4 texelColor=texture2D(map,vMapUv);float lum=dot(texelColor.rgb,vec3(.299,.587,.114));texelColor.rgb=vec3(clamp(lum*${k.toFixed(2)}+${b.toFixed(2)},0.,1.));diffuseColor*=texelColor;\n#endif`)};
  n.customProgramCacheKey=()=>'recolor'+k+b;m.material=n}
 // another person's hairstyle: their hair mesh re-bound to this person's bones (same bone names), own hair hidden
 function wearHair(p,g){const d=g.scene;let src=null;d.traverse(m=>{if(m.isSkinnedMesh&&/Hair$/i.test(m.name))src=m});if(!src)return null;
@@ -952,7 +959,7 @@ function step(dt){clock+=dt;
  // what the camera sees. three.js can't do this itself for animated people (it would judge them by their T-pose), which is why it is switched off for them.
  camera.updateMatrixWorld();_vpM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);_vFr.setFromProjectionMatrix(_vpM);
  NPC.forEach(n=>{const r=n.room||(n.room=inRoom(n.x,n.z).id),d=Math.hypot(P.x-n.x,P.z-n.z);let see=r===here||(d<13&&(here==='corridor'||r==='corridor'))||d<5;
-  if(see&&d>2){_vSp.center.set(n.x,(n.lift||0)+.9,n.z);see=_vFr.intersectsSphere(_vSp)}   /* right beside you: always drawn (the camera swings fast there) */
+  if(see&&d>2&&!XR.on){_vSp.center.set(n.x,(n.lift||0)+.9,n.z);see=_vFr.intersectsSphere(_vSp)}   /* in a headset you can turn your head any time: keep everyone in the room */   /* right beside you: always drawn (the camera swings fast there) */
   const o=n.p?n.p.o:n.f;o.visible=see;if(!see)return;n.p?tickNPC(n,dt):animFig(n.f,dt,0)});
  // camera: follows behind, eases round when walking (unless the visitor has been looking around), never through a wall
  if(P.speed>.3&&clock-camS.lastDrag>1.6){let dy=((P.h-camS.yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;camS.yaw+=dy*Math.min(1,dt*1.8)}}
@@ -1197,12 +1204,35 @@ addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,text
  if((k==='e'||k==='enter')&&hotOn&&!e.repeat){e.preventDefault();hotOn.run()}
  if(k==='escape'){if(!$('#textv').hidden)closeText();else if(seatDesk)stand();else if(seatChair)standChair();else if(panelOn)closePanel()}});
 
+/* ================= VR: walk the hospital in a headset =================
+   Offered only on devices that can show immersive VR (e.g. a Quest browser). You stand where the visitor stands and look around
+   with your head; the left thumbstick walks toward where you look (same walls and doors as on screen), the right one turns in
+   30° steps. Panels and the map stay on the normal screen. Shadows are switched off in the headset to keep it smooth. */
+const XR={on:false,rig:new THREE.Group(),snapped:false,last:0,shadow:true};scene.add(XR.rig);const _xd=new V3();
+if(navigator.xr&&navigator.xr.isSessionSupported)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok){$('#bVR').hidden=false;$('#bEnterVR').hidden=false}}).catch(()=>{});
+async function startVR(){if(XR.on||!navigator.xr)return;
+ try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});
+  renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor');renderer.xr.setFramebufferScaleFactor(.85);await renderer.xr.setSession(s);
+  XR.on=true;XR.shadow=renderer.shadowMap.enabled;renderer.shadowMap.enabled=false;camera.clearViewOffset();
+  XR.rig.position.set(P.x,0,P.z);XR.rig.rotation.set(0,P.h+Math.PI,0);XR.rig.add(camera);camera.position.set(0,0,0);camera.rotation.set(0,0,0);me.visible=false;
+  s.addEventListener('end',stopVR,{once:true});XR.last=0;renderer.setAnimationLoop(xrFrame)}
+ catch(e){console.warn('vr',e);toast('VR could not start on this device.')}}
+function stopVR(){if(!XR.on)return;XR.on=false;renderer.setAnimationLoop(null);renderer.xr.enabled=false;XR.rig.remove(camera);renderer.shadowMap.enabled=XR.shadow;joy.x=joy.y=0;if(!P.sit)me.visible=true;resize();placeCam(true)}
+function xrFrame(now){const dt=XR.last?Math.min(.05,(now-XR.last)/1000):1/72;XR.last=now;
+ let mx=0,my=0,turn=0;const s=renderer.xr.getSession();if(s)for(const src of s.inputSources){const g=src.gamepad;if(!g||g.axes.length<4)continue;if(src.handedness==='right')turn=g.axes[2];else{mx=g.axes[2];my=g.axes[3]}}
+ if(Math.abs(turn)>.7){if(!XR.snapped){XR.snapped=true;XR.rig.rotation.y-=Math.sign(turn)*Math.PI/6}}else if(Math.abs(turn)<.3)XR.snapped=false;
+ renderer.xr.getCamera().getWorldDirection(_xd);camS.yaw=Math.atan2(_xd.x,_xd.z);   // "forward" is where your head points
+ joy.x=Math.abs(mx)>.15?mx:0;joy.y=Math.abs(my)>.15?my:0;
+ step(dt);ambTick();XR.rig.position.set(P.x,0,P.z);me.visible=false;renderer.render(scene,camera)}
+$('#bVR').onclick=()=>startVR();
+$('#bEnterVR').onclick=()=>{enter(true);startVR()};
+
 /* ================= start ================= */
 function enter(sound){soundOn=sound;store.set('sound',sound);soundUI();makeMe();$('#intro').classList.remove('open');if(sound)audioOn();P.x=0;P.z=11.6;P.h=Math.PI;camS.yaw=Math.PI;placeCam(true);
  setTimeout(()=>showRoom(R.reception),400);toast(isTouch?'Use the joystick to walk. Tap the map to go to a room.':'Walk with the arrow keys. Press M for the map.',4200)}
 $('#bEnterS').onclick=()=>enter(true);$('#bEnterM').onclick=()=>enter(false);
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth<innerHeight?72:60;camera.updateProjectionMatrix();if(work)fitWorkCam()}addEventListener('resize',resize);resize();
-let last=performance.now();function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);ambTick();placeCam(false);renderer.render(scene,camera);placeScreens();placeBubbles();drawMap($('#mini'),false);requestAnimationFrame(frame)}
+let last=performance.now();function frame(now){if(XR.on){last=now;requestAnimationFrame(frame);return}   /* the headset drives its own frames */const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);ambTick();placeCam(false);renderer.render(scene,camera);placeScreens();placeBubbles();drawMap($('#mini'),false);requestAnimationFrame(frame)}
 /* ================= speed: join the still scenery =================
    The building is ~2,500 separate pieces, and each piece is a separate drawing job for the graphics chip every frame (1,300+), which is what makes phones struggle.
    Pieces that never move or hide are joined into one mesh per material, per 6 m patch of floor (patches out of view are still skipped).

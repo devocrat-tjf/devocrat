@@ -251,7 +251,7 @@ DevoMotion.world('future', api => {
     // order: big service, wide service, clock, radar, service, wide service, tagline
     const order = [svcs[0], svcs[1], clock, radar, svcs[2], svcs[3], tag].filter(Boolean);
     order.forEach((el, i) => { el.classList.add('m-b' + i); grid.appendChild(el); });
-    const tick = () => { const d = new Date(); clock.querySelector('.m-clock').textContent = d.toTimeString().slice(0, 8); clock.querySelector('.m-clock-bar i').style.width = (d.getSeconds() / 59 * 100).toFixed(1) + '%'; };
+    const tick = () => { const d = new Date(); clock.querySelector('.m-clock').textContent = d.toTimeString().slice(0, 8); clock.querySelector('.m-clock-bar i').style.transform = `scaleX(${(d.getSeconds() / 59).toFixed(3)})`; };
     tick(); const clockT = setInterval(tick, 1000); offs.push(() => clearInterval(clockT));
     const tiles = [...grid.children];
     tiles.forEach(t => { t.dataset.mTamed = '1'; });
@@ -405,6 +405,15 @@ DevoMotion.world('future', api => {
       offR.setAttribute('dx', (-k).toFixed(2)); offB.setAttribute('dx', k.toFixed(2));
       imgs.forEach(img => { const on = k > 0 && (active.has(img) || v > 2); if (img._mRgb !== on) { img._mRgb = on; img.style.filter = on ? 'url(#m-rgb)' : ''; } });
     }));
+  }
+
+  /* ---------- ICONS: neon line icons inside HUD corner brackets; the brackets snap in first, and the icon glitches on hover ---------- */
+  {
+    const HUD = '<path d="M3 11V3h8M37 3h8v8M45 37v8h-8M11 45H3v-8" stroke-width="1.4"/>';
+    const set = {}; Object.keys(api.ICON_BASE).forEach(k => { set[k] = HUD + api.ICON_BASE[k]; });
+    offs.push(api.icons(set, { width: 1.8, cls: 'm-ico-neon',
+      hover: s => gsap.timeline().to(s, { x: 2.5, opacity: 0.45, duration: 0.04 }).to(s, { x: -2, opacity: 1, duration: 0.04 })
+        .to(s, { x: 1.2, skewX: 8, duration: 0.04 }).to(s, { x: 0, skewX: 0, duration: 0.06 }) }));
   }
 
   return () => offs.forEach(f => f());

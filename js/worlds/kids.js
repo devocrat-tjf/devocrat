@@ -371,5 +371,15 @@ DevoMotion.world('kids', api => {
     });
   });
 
+  /* ---------- ICONS: chunky, colour-filled toy icons with a navy outline; they pop in, and squash like jelly on hover ---------- */
+  offs.push(api.icons({
+    web: '<rect x="7" y="10" width="34" height="28" rx="6" fill="#4d9dff"/><path d="M7 17.5h34"/><circle cx="12.5" cy="13.8" r="1.6" fill="#ffd23f"/><path d="M13 25h14M13 31h19" stroke="#fff"/>',
+    app: '<rect x="7" y="9" width="34" height="30" rx="6" fill="#7ac943"/><rect x="12" y="25" width="5" height="9" rx="1.6" fill="#ffd23f"/><rect x="20" y="19" width="5" height="15" rx="1.6" fill="#ff4d4d"/><rect x="28" y="22" width="5" height="12" rx="1.6" fill="#fff"/>',
+    mobile: '<rect x="14" y="5" width="20" height="38" rx="6" fill="#ff4d4d"/><rect x="17.5" y="11" width="13" height="22" rx="2.5" fill="#fff"/><circle cx="24" cy="37.5" r="1.8" fill="#ffd23f"/>',
+    custom: '<path d="M17 15l-9 9 9 9M31 15l9 9-9 9" stroke="#ff7a1a" stroke-width="4.6"/><circle cx="24" cy="24" r="3.4" fill="#ffd23f"/>',
+    offer: '<path d="M24 6l5.3 11.2 12.2 1.5-9 8.4 2.3 12.1L24 33.3 13.2 39.2l2.3-12.1-9-8.4 12.2-1.5z" fill="#ffd23f"/><circle cx="20.5" cy="22" r="1.4" fill="#1d3b63" stroke="none"/><circle cx="27.5" cy="22" r="1.4" fill="#1d3b63" stroke="none"/><path d="M21 27q3 2 6 0"/>',
+  }, { width: 2.6, stroke: '#1d3b63',
+    hover: s => gsap.fromTo(s, { scaleX: 1.22, scaleY: 0.8 }, { scaleX: 1, scaleY: 1, duration: 0.8, ease: 'elastic.out(1,0.35)', transformOrigin: '50% 100%' }) }));
+
   return () => offs.forEach(f => f());
 });

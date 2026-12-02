@@ -226,5 +226,9 @@ DevoMotion.world('modern', api => {
     });
   }
 
+  /* ---------- ICONS: clean line icons on the gradient tiles; on hover their parts settle into place ---------- */
+  offs.push(api.icons(api.ICON_BASE, { width: 2.4,
+    hover: (s, parts) => gsap.fromTo(parts, { y: 5, opacity: 0.35 }, { y: 0, opacity: 1, duration: 0.4, stagger: 0.04, ease: 'power3.out' }) }));
+
   return () => { view.classList.remove('m-rolling'); offs.forEach(f => f()); };
 });

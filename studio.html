@@ -272,10 +272,12 @@ html.nocur #cur{display:none!important}html.nocur.curon,html.nocur.curon *{curso
 
 <section id="textv" hidden><div class="wrap"><div class="row" style="margin:0 0 6px"><button class="ghost" id="textX">← Back to the room</button></div><div id="textBody"></div></div></section>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script async src="https://cdn.jsdelivr.net/npm/es-module-shims@1.10.0/dist/es-module-shims.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">import { runMain } from './js/three-legacy.js'; runMain();</script>
 <script src="js/content.js"></script>
 <script src="js/nav.js"></script>
-<script>
+<script type="text/x-three-main">
 {
 /* Seated photos for the sofa (background removed, transparent WebP in images/team).
    In this world Venky sits on the left (his arm on the left armrest) and Manoj on the right (arm on the right armrest).
@@ -435,14 +437,14 @@ if(renderer){
 const boot=()=>{
 const V3=THREE.Vector3,lbar=$('#lbar');
 renderer.setPixelRatio(Math.min(devicePixelRatio,LITE?1:isTouch?1.25:lowQ?1.5:2));   /* phones: a lighter render, so the room fits in phone graphics memory */
-renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 renderer.shadowMap.enabled=!lowQ;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x2a2018);
 const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.05,80);
 
 /* ---------- canvas textures ---------- */
 function cnv(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);return c}
-function tex(c,rep,color=true){const t=new THREE.CanvasTexture(c);if(color)t.encoding=THREE.sRGBEncoding;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
+function tex(c,rep,color=true){const t=new THREE.CanvasTexture(c);if(color)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
 const rnd=(a,b)=>a+Math.random()*(b-a);
 function noise(x,w,h,n,a){for(let i=0;i<n;i++){x.fillStyle=Math.random()<.5?`rgba(255,255,255,${a})`:`rgba(0,0,0,${a})`;x.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,1+Math.random()*2)}}
 function wrapText(x,t,cx,y,maxW,lh){const words=String(t).split(' ');let line='';const lines=[];words.forEach(w=>{const test=line?line+' '+w:w;if(x.measureText(test).width>maxW&&line){lines.push(line);line=w}else line=test});if(line)lines.push(line);lines.forEach((l,i)=>x.fillText(l,cx,y+i*lh));return lines.length}
@@ -706,7 +708,7 @@ function standIn(s){const g=grp(-5.12,0,s.z);const skin=std({color:0x9a6b46,roug
 const photoMats=[];let photoLevel=1;
 SEATS.forEach(s=>{const g=standIn(s);g.visible=false;people.push(g);const src=SEATED_PHOTOS[s.k];
  const fallback=()=>{g.visible=true};if(!src){fallback();return}
- new THREE.TextureLoader().load(src,t=>{t.encoding=THREE.sRGBEncoding;t.anisotropy=8;const h=1.2,w=h*t.image.width/t.image.height;
+ new THREE.TextureLoader().load(src,t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;const h=1.2,w=h*t.image.width/t.image.height;
   const mat=new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:.3,side:THREE.DoubleSide});mat.color.setScalar(photoLevel);photoMats.push(mat);
   const armZ=2.0+s.side*(L/2-.07),cz=armZ-s.side*(w/2-.04);
   const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);p.position.set(-4.69,h/2+.005,cz);p.rotation.y=Math.PI/2;p.renderOrder=4;scene.add(p);reg(p,'family');

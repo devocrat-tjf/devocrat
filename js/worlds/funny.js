@@ -231,6 +231,7 @@ DevoMotion.world('funny', api => {
         d += `C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`; }
       return d + 'Z'; };
     const jelly = (vx, vy, ang) => {
+      if (reduce) { if (!jBody.getAttribute('d')) { jShade.setAttribute('d', jPath(3, 3)); jBody.setAttribute('d', jPath()); } return; }   // reduced motion: a calm round blob
       const sp = Math.min(30, Math.hypot(vx, vy)), dir = Math.atan2(vy, vx) - ang * Math.PI / 180;   // travel direction, in the blob's own turned frame
       for (let i = 0; i < JN; i++) {
         const a = i / JN * Math.PI * 2, face = Math.cos(a - dir);
@@ -262,6 +263,23 @@ DevoMotion.world('funny', api => {
       const txt = lab ? ringLabel.textContent : '';
       if (label.textContent !== txt) label.textContent = txt;
     }));
+  }
+
+  /* ---------- ICONS: thick cartoon line icons, each with googly eyes; on hover the icon bounces and its eyes look around ---------- */
+  {
+    const eyes = (x1, x2, y) => `<circle cx="${x1}" cy="${y}" r="3" fill="#fff" stroke-width="2"/><circle cx="${x2}" cy="${y}" r="3" fill="#fff" stroke-width="2"/><circle class="m-pupil" cx="${x1}" cy="${y}" r="1.2" fill="#2b1b3d" stroke="none"/><circle class="m-pupil" cx="${x2}" cy="${y}" r="1.2" fill="#2b1b3d" stroke="none"/>`;
+    const B = api.ICON_BASE;
+    offs.push(api.icons({
+      web: '<rect x="7" y="10" width="34" height="28" rx="4"/><path d="M7 17h34"/>' + eyes(19, 29, 27) + '<path d="M20 33q4 2.5 8 0"/>',
+      app: '<rect x="7" y="9" width="34" height="30" rx="4"/><path d="M7 15h34M14 34v-4M34 34v-6"/>' + eyes(20, 28, 23) + '<path d="M20 30q4 2.5 8 0"/>',
+      mobile: '<rect x="15" y="5" width="18" height="38" rx="4"/><path d="M21 9.5h6"/>' + eyes(21, 27, 21) + '<path d="M21 28q3 2.2 6 0"/>',
+      custom: B.custom.replace('M27 11l-6 26', 'M27 11l-2 8M23 29l-2 8') + eyes(21, 27, 24),
+      offer: B.offer + eyes(22, 28, 26),
+    }, { width: 3, stroke: '#2b1b3d',
+      hover: s => { const p = s.querySelectorAll('.m-pupil');
+        return gsap.timeline().to(s, { y: -6, scaleY: 1.1, duration: 0.14, transformOrigin: '50% 100%', ease: 'power2.out' })
+          .to(s, { y: 0, scaleY: 0.86, duration: 0.12, ease: 'power2.in' }).to(s, { scaleY: 1, duration: 0.5, ease: 'elastic.out(1,0.3)' })
+          .to(p, { x: 1.2, duration: 0.12 }, 0).to(p, { x: -1.2, duration: 0.18 }, 0.2).to(p, { x: 0, duration: 0.2 }, 0.45); } }));
   }
 
   return () => offs.forEach(f => f());
