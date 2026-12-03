@@ -277,15 +277,19 @@ function home(){
   const vis=visible(),pick=(g,t)=>vis.find(p=>p.g===g&&p.t===t&&p.pat==='solid')||vis.find(p=>p.g===g);
   const pn=[['Men','men',pick('Men','shirt'),'#ffd84a'],['Women','women',pick('Women','dress'),'#ffb4a8'],['Kids','kids',pick('Kids','hoodie'),'#a8e0d4']];
   const cats=[];['Men','Women','Kids'].forEach(g=>{const seen=new Set;vis.filter(p=>p.g===g).forEach(p=>{if(!seen.has(p.c)){seen.add(p.c);cats.push({g,c:p.c,p,n:vis.filter(x=>x.g===g&&x.c===p.c).length})}})});
-  const deals=vis.filter(p=>off(p)>=40&&stockOf(p)>0).slice(0,10),nw=vis.filter(p=>p.nw).slice(0,10);
+  const deals=vis.filter(p=>off(p)>=40&&stockOf(p)>0).sort((a,b)=>off(b)-off(a)||b.rc-a.rc),nw=vis.filter(p=>p.nw);
   V.innerHTML=`<section class="band hero"><div class="wrap"><div><h1>Clothing for the whole family</h1><p>${vis.length.toLocaleString('en-IN')} styles across men, women and kids — kurtas, sarees, denim, frocks and everyday basics. Pay cash on delivery.</p><div class="cta"><a class="btn acc" href="#shop">Shop all</a><a class="btn ghost" href="#sale">See the sale</a></div></div>
   <div class="panels">${pn.map(([l,h,p,bg])=>`<a class="panel" href="#${h}" style="background:${bg}">${p?art({...p,hex:p.hex},l):''}<span>${l}</span></a>`).join('')}</div></div></section>
   <div class="strip"><span><b>Cash on Delivery</b> on every order</span><span><b>Free delivery</b> over ₹999</span><span><b>7-day</b> easy returns</span></div>
   <section class="rail-band" aria-label="On the rail"><div class="wrap" id="railMount"></div></section>
   <section class="band"><div class="wrap"><div class="sec-h"><h2>Shop by category</h2></div><div class="tiles">${cats.map(x=>`<button class="tile" data-cat="${x.g}|${esc(x.c)}">${art(x.p,x.c)}<b>${x.g==='Kids'?'Kids ':x.g==='Men'?'Men’s ':'Women’s '}${esc(x.c)}</b><small>${x.n} styles</small></button>`).join('')}</div></div></section>
-  <section class="band" style="padding-top:0"><div class="wrap"><div class="sec-h"><h2>Biggest discounts</h2><a href="#sale" class="lnk">View all</a></div><div class="grid">${deals.map(card).join('')}</div></div></section>
-  <section class="band" style="padding-top:0"><div class="wrap"><div class="sec-h"><h2>New arrivals</h2><a href="#new" class="lnk">View all</a></div><div class="grid">${nw.map(card).join('')}</div></div></section>`;
+  <section class="band" style="padding-top:0"><div class="wrap" id="homeRails"></div></section>`;
   mountRail(railItems(vis),{actionLabel:'Shop all styles',actionHref:'#shop'});
+  const n=x=>`${x.length.toLocaleString('en-IN')} ${x.length===1?'piece':'pieces'}`;
+  mountRailList($('#homeRails'),[
+    {key:'deals',heading:'Biggest discounts',eyebrow:`40% off or more · ${n(deals)}`,items:deals.map(toRail),actionLabel:'View the sale',actionHref:'#sale'},
+    {key:'new',heading:'New arrivals',eyebrow:`Just in · ${n(nw)}`,items:nw.map(toRail),actionLabel:'View all new',actionHref:'#new'}
+  ].filter(r=>r.items.length),'');
 }
 /* ---------- clothing rail (React widget built from rail-src/, loaded from rail/rail.js) ---------- */
 const RAILK={tee:'tee',shirt:'shirt',hoodie:'hoodie',jacket:'jacket',kurta:'coat',top:'knit',pants:'pants',shorts:'shorts',skirt:'skirt',dress:'dress',saree:'saree'};
@@ -331,8 +335,11 @@ function mountShopRails(list){
   const order=[...groups.entries()].sort((a,b)=>TYPES.indexOf(a[1][0].t)-TYPES.indexOf(b[1][0].t)||a[0].localeCompare(b[0]));
   const rails=order.map(([c,ps])=>{const gs=[...new Set(ps.map(p=>GL[p.g]||p.g))];
     return {key:c,heading:c,eyebrow:`${gs.join(' · ')} · ${ps.length.toLocaleString('en-IN')} ${ps.length===1?'piece':'pieces'}`,items:ps.map(toRail)}});
-  whenRail(el,R=>R.mountList(el,{rails,caption:RAIL_TIP,scrollHeight:innerWidth<600?230:280,
-    empty:F.mode==='wish'?'Your wishlist is empty. Lift any piece off a rail and tap Wishlist to save it.':'No products match these filters.',...railShop}));
+  mountRailList(el,rails,F.mode==='wish'?'Your wishlist is empty. Lift any piece off a rail and tap Wishlist to save it.':'No products match these filters.');
+}
+function mountRailList(el,rails,empty){
+  if(!el)return;
+  whenRail(el,R=>R.mountList(el,{rails,caption:RAIL_TIP,scrollHeight:innerWidth<600?230:280,empty,...railShop}));
 }
 const PR=[['','Any price'],['0-499','Under ₹500'],['500-999','₹500 – ₹999'],['1000-1999','₹1,000 – ₹1,999'],['2000-99999','₹2,000 and above']];
 function filtered(){
