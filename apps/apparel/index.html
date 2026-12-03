@@ -17,6 +17,8 @@
 <script src="../_gas/gas.js"></script>
 <script src="backend.js"></script>
 <script src="demo.js"></script>
+<link rel="stylesheet" href="rail/rail.css">
+<script src="rail/rail.js" defer></script>
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -63,6 +65,7 @@ nav.main{display:flex;gap:4px}nav.main a{padding:10px 12px;text-decoration:none;
 @media(max-width:760px){.hero .wrap{grid-template-columns:1fr}}
 .strip{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;font-weight:500;font-size:15px;color:var(--mute);padding:14px 16px;border-bottom:1px solid var(--line)}
 .strip b{color:var(--ink)}
+.rail-band{padding:0 max(4vw,16px);border-bottom:1px solid var(--line)}.rail-band .wrap:empty{display:none}
 .sec-h{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:18px;flex-wrap:wrap}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
 .tile{background:var(--card);border-radius:14px;text-decoration:none;padding:10px 10px 12px;border:0;text-align:left;display:grid;gap:4px}
@@ -278,9 +281,30 @@ function home(){
   V.innerHTML=`<section class="band hero"><div class="wrap"><div><h1>Clothing for the whole family</h1><p>${vis.length.toLocaleString('en-IN')} styles across men, women and kids — kurtas, sarees, denim, frocks and everyday basics. Pay cash on delivery.</p><div class="cta"><a class="btn acc" href="#shop">Shop all</a><a class="btn ghost" href="#sale">See the sale</a></div></div>
   <div class="panels">${pn.map(([l,h,p,bg])=>`<a class="panel" href="#${h}" style="background:${bg}">${p?art({...p,hex:p.hex},l):''}<span>${l}</span></a>`).join('')}</div></div></section>
   <div class="strip"><span><b>Cash on Delivery</b> on every order</span><span><b>Free delivery</b> over ₹999</span><span><b>7-day</b> easy returns</span></div>
+  <section class="rail-band" aria-label="On the rail"><div class="wrap" id="railMount"></div></section>
   <section class="band"><div class="wrap"><div class="sec-h"><h2>Shop by category</h2></div><div class="tiles">${cats.map(x=>`<button class="tile" data-cat="${x.g}|${esc(x.c)}">${art(x.p,x.c)}<b>${x.g==='Kids'?'Kids ':x.g==='Men'?'Men’s ':'Women’s '}${esc(x.c)}</b><small>${x.n} styles</small></button>`).join('')}</div></div></section>
   <section class="band" style="padding-top:0"><div class="wrap"><div class="sec-h"><h2>Biggest discounts</h2><a href="#sale" class="lnk">View all</a></div><div class="grid">${deals.map(card).join('')}</div></div></section>
   <section class="band" style="padding-top:0"><div class="wrap"><div class="sec-h"><h2>New arrivals</h2><a href="#new" class="lnk">View all</a></div><div class="grid">${nw.map(card).join('')}</div></div></section>`;
+  mountRail(railItems(vis));
+}
+/* ---------- clothing rail (React widget built from rail-src/, loaded from rail/rail.js) ---------- */
+const RAILK={tee:'tee',shirt:'shirt',hoodie:'hoodie',jacket:'jacket',kurta:'coat',top:'knit'};
+function railItems(vis){
+  const pool=vis.filter(p=>RAILK[p.t]&&p.pat==='solid'&&stockOf(p)>0&&/^#[0-9a-f]{6}$/i.test(p.hex)).sort((a,b)=>b.rc-a.rc);
+  const used=new Set,hexes=new Set,out=[];
+  ['shirt','tee','hoodie','kurta','jacket','top','shirt','hoodie','tee','jacket'].forEach(t=>{
+    const p=pool.find(x=>x.t===t&&!used.has(x.id)&&!hexes.has(x.hex))||pool.find(x=>x.t===t&&!used.has(x.id));
+    if(p){used.add(p.id);hexes.add(p.hex);out.push(p)}});
+  return out.map(p=>({id:p.id,name:p.n,kind:RAILK[p.t],color:p.hex,tag:inr(p.p),description:p.d,
+    details:[p.f,p.b,`${p.g}’s ${p.c}`,off(p)?off(p)+'% off':''].filter(Boolean)}));
+}
+function mountRail(items){
+  const el=$('#railMount');if(!el||!items.length)return;
+  const go=()=>{if(!el.isConnected||!window.ECOMRail)return;window.ECOMRail.mount(el,{items,autoplay:true,
+    eyebrow:`On the rail · ${items.length} picks`,heading:'Brush along the rail',
+    caption:'Hover or tap a hanger to turn it round. Click it to lift it off and see the back.',
+    actionLabel:'Shop all styles',actionHref:'#shop',viewLabel:'View & buy',onView:id=>openP(id)})};
+  if(window.ECOMRail)go();else document.addEventListener('ecomrail:ready',go,{once:true});
 }
 const PR=[['','Any price'],['0-499','Under ₹500'],['500-999','₹500 – ₹999'],['1000-1999','₹1,000 – ₹1,999'],['2000-99999','₹2,000 and above']];
 function filtered(){
@@ -504,6 +528,7 @@ function logout(){tok='';ls.set('devo-tok','');isAdmin=false;allOrders=[];$('#ad
 /* ---------- routing ---------- */
 const TITLES={men:['Men','Men’s clothing'],women:['Women','Women’s clothing'],kids:['Kids','Kids’ clothing'],shop:['','All products'],new:['','New arrivals'],sale:['','Sale']};
 function route(keep){
+  window.ECOMRail?.unmount();
   const h=location.hash.slice(1);document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+h));
   if(!BASE.length)return;
   if(TITLES[h]||h==='wishlist'){const[g,t]=TITLES[h]||['','Wishlist'];if(!keep){F.g=g;F.mode=h==='new'?'new':h==='sale'?'sale':h==='wishlist'?'wish':'';if(!F._fromCat){F.c='';F.size='';F.col='';F.price='';}F._fromCat=false;F.shown=24;if(h!=='shop')F.q=''}shop(F.q&&h==='shop'?'Search results':t)}
