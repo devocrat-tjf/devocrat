@@ -66,7 +66,6 @@ nav.main{display:flex;gap:4px}nav.main a{padding:10px 12px;text-decoration:none;
 .strip{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;font-weight:500;font-size:15px;color:var(--mute);padding:14px 16px;border-bottom:1px solid var(--line)}
 .strip b{color:var(--ink)}
 .rail-band{padding:0 max(4vw,16px);border-bottom:1px solid var(--line)}.rail-band .wrap:empty{display:none}
-.rail-inline{margin:0 0 24px;border:1px solid var(--line);border-radius:20px;overflow:hidden}.rail-inline:empty{display:none}
 .sec-h{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:18px;flex-wrap:wrap}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
 .tile{background:var(--card);border-radius:14px;text-decoration:none;padding:10px 10px 12px;border:0;text-align:left;display:grid;gap:4px}
@@ -289,14 +288,25 @@ function home(){
   mountRail(railItems(vis),{actionLabel:'Shop all styles',actionHref:'#shop'});
 }
 /* ---------- clothing rail (React widget built from rail-src/, loaded from rail/rail.js) ---------- */
-const RAILK={tee:'tee',shirt:'shirt',hoodie:'hoodie',jacket:'jacket',kurta:'coat',top:'knit',pants:'pants',dress:'dress',saree:'saree'};
-const RAILTRIM={saree:'#d4a73a',pants:'#b8955a'}; // gold saree border, brass jeans button
-const RAIL_MAX=10,railable=p=>RAILK[p.t]&&stockOf(p)>0&&/^#[0-9a-f]{6}$/i.test(p.hex);
+const RAILK={tee:'tee',shirt:'shirt',hoodie:'hoodie',jacket:'jacket',kurta:'coat',top:'knit',pants:'pants',shorts:'shorts',skirt:'skirt',dress:'dress',saree:'saree'};
+const RAILTRIM={saree:'#d4a73a',pants:'#b8955a',shorts:'#b8955a'}; // gold saree border, brass jeans button
+const railable=p=>RAILK[p.t]&&stockOf(p)>0&&/^#[0-9a-f]{6}$/i.test(p.hex);
 const toRail=p=>{const o=off(p),st=stockOf(p),sz=Object.entries(p.s||{}).filter(([,n])=>+n>0).map(([s])=>s);
-  return {id:p.id,name:p.n,kind:RAILK[p.t],color:p.hex,trim:RAILTRIM[p.t],tag:inr(p.p),description:p.d,
+  const h=/^#[0-9a-f]{6}$/i.test(p.hex)?p.hex:'#888888';
+  return {id:p.id,name:p.n,kind:RAILK[p.t]||'tee',color:h,trim:RAILTRIM[p.t],tag:st?inr(p.p):'Sold out',description:p.d,
+    pattern:p.pat&&p.pat!=='solid'&&PATS.includes(p.pat)?`url(#${p.pat}-${light(h)?'d':'l'})`:undefined,
     details:[p.f,p.b,`${p.g==='Kids'?'Kids':p.g+'’s'} ${p.c}`,p.col].filter(Boolean),
     price:inr(p.p),mrp:o?inr(p.m):'',off:o?o+'% off':'',rating:p.r?`${p.r}★ from ${(p.rc||0).toLocaleString('en-IN')} ratings`:'',
-    sizes:sz.join(', '),stockNote:st<10?`Only ${st} left`:''}};
+    sizes:sz.join(', '),stockNote:st&&st<10?`Only ${st} left`:''}};
+const railShop={onView:id=>openP(id),viewLabel:'View & buy',isWished:id=>wish.has(id),
+  onWish:id=>{wish.has(id)?wish.delete(id):wish.add(id);saveLocal();toast(wish.has(id)?'Saved to wishlist':'Removed from wishlist');return wish.has(id)}};
+// Size and colour sorts for the rails.
+const SZL=['XS','S','M','L','XL','XXL','3XL','4XL','Free'];
+const szRank=s=>{const i=SZL.indexOf(s);if(i>=0)return 100+i;const n=parseFloat(s);return isNaN(n)?999:/Y$/i.test(s)?n:200+n};
+const minSize=p=>{const r=Object.entries(p.s||{}).filter(([,n])=>+n>0).map(([s])=>szRank(s));return r.length?Math.min(...r):9999};
+const hueKey=hex=>{const n=parseInt((hex||'#888888').slice(1),16),r=(n>>16)/255,g=((n>>8)&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn,l=(mx+mn)/2;
+  if(d<0.12)return 1000+(1-l)*100; // whites → greys → blacks after the colours
+  const h=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;return h*60};
 // Home: a mixed pick of popular solid pieces, one of each kind in turn.
 function railItems(vis){
   const pool=vis.filter(p=>railable(p)&&p.pat==='solid').sort((a,b)=>b.rc-a.rc);
@@ -306,20 +316,23 @@ function railItems(vis){
     if(p){used.add(p.id);hexes.add(p.hex);out.push(p)}});
   return out.map(toRail);
 }
-// Shop pages: the first pieces of the page's own list (same filters and sort), varied colours first.
-function railFrom(list){
-  const ok=list.filter(railable),out=[],hexes=new Set;
-  for(const p of ok){if(out.length>=RAIL_MAX)break;if(!hexes.has(p.hex)){hexes.add(p.hex);out.push(p)}}
-  for(const p of ok){if(out.length>=RAIL_MAX)break;if(!out.includes(p))out.push(p)}
-  return out.map(toRail);
-}
+const RAIL_TIP='Hover or tap a hanger to turn it round. Click it to lift it off and see the price, sizes and back.';
+function whenRail(el,fn){const go=()=>{if(el.isConnected&&window.ECOMRail)fn(window.ECOMRail)};if(window.ECOMRail)go();else document.addEventListener('ecomrail:ready',go,{once:true})}
 function mountRail(items,o={}){
-  const el=$('#railMount');if(!el||items.length<(o.min||1))return;
-  const go=()=>{if(!el.isConnected||!window.ECOMRail)return;window.ECOMRail.mount(el,{items,autoplay:true,
-    eyebrow:o.eyebrow||`On the rail · ${items.length} picks`,heading:o.heading||'Brush along the rail',
-    caption:'Hover or tap a hanger to turn it round. Click it to lift it off and see the price, sizes and back.',
-    actionLabel:o.actionLabel,actionHref:o.actionHref,viewLabel:'View & buy',onView:id=>openP(id)})};
-  if(window.ECOMRail)go();else document.addEventListener('ecomrail:ready',go,{once:true});
+  const el=$('#railMount');if(!el||!items.length)return;
+  whenRail(el,R=>R.mount(el,{items,autoplay:true,eyebrow:`On the rail · ${items.length} picks`,heading:'Brush along the rail',
+    caption:RAIL_TIP,actionLabel:o.actionLabel,actionHref:o.actionHref,...railShop}));
+}
+// Shop pages: one long rail per category holding every matching piece, in the page's sort order.
+const GL={Men:'Men',Women:'Women',Kids:'Kids'};
+function mountShopRails(list){
+  const el=$('#railMount');if(!el)return;
+  const groups=new Map;list.forEach(p=>{if(!groups.has(p.c))groups.set(p.c,[]);groups.get(p.c).push(p)});
+  const order=[...groups.entries()].sort((a,b)=>TYPES.indexOf(a[1][0].t)-TYPES.indexOf(b[1][0].t)||a[0].localeCompare(b[0]));
+  const rails=order.map(([c,ps])=>{const gs=[...new Set(ps.map(p=>GL[p.g]||p.g))];
+    return {key:c,heading:c,eyebrow:`${gs.join(' · ')} · ${ps.length.toLocaleString('en-IN')} ${ps.length===1?'piece':'pieces'}`,items:ps.map(toRail)}});
+  whenRail(el,R=>R.mountList(el,{rails,caption:RAIL_TIP,scrollHeight:innerWidth<600?230:280,
+    empty:F.mode==='wish'?'Your wishlist is empty. Lift any piece off a rail and tap Wishlist to save it.':'No products match these filters.',...railShop}));
 }
 const PR=[['','Any price'],['0-499','Under ₹500'],['500-999','₹500 – ₹999'],['1000-1999','₹1,000 – ₹1,999'],['2000-99999','₹2,000 and above']];
 function filtered(){
@@ -331,16 +344,15 @@ function filtered(){
   if(F.price){const[a,b]=F.price.split('-').map(Number);r=r.filter(p=>p.p>=a&&p.p<=b)}
   if(F.stock)r=r.filter(p=>stockOf(p)>0);
   if(F.q){const w=F.q.toLowerCase().split(/\s+/).filter(Boolean);r=r.filter(p=>{const s=`${p.n} ${p.c} ${p.g} ${p.b} ${p.col} ${p.f} ${p.id}`.toLowerCase();return w.every(x=>s.includes(x.replace(/s$/,'')))})}
-  const S={pop:(a,b)=>b.rc-a.rc,new:(a,b)=>(b.nw?1:0)-(a.nw?1:0)||b.id.localeCompare(a.id),lo:(a,b)=>a.p-b.p,hi:(a,b)=>b.p-a.p,off:(a,b)=>off(b)-off(a),rate:(a,b)=>b.r-a.r};
+  const S={pop:(a,b)=>b.rc-a.rc,new:(a,b)=>(b.nw?1:0)-(a.nw?1:0)||b.id.localeCompare(a.id),lo:(a,b)=>a.p-b.p,hi:(a,b)=>b.p-a.p,off:(a,b)=>off(b)-off(a),rate:(a,b)=>b.r-a.r,size:(a,b)=>minSize(a)-minSize(b)||b.rc-a.rc,col:(a,b)=>hueKey(a.hex)-hueKey(b.hex)||b.rc-a.rc};
   return r.sort(S[F.sort]||S.pop);
 }
 function shop(title){
   const base=visible().filter(p=>!F.g||p.g===F.g);
   const cats=[...new Set(base.map(p=>p.c))],sizes=[...new Set(base.flatMap(p=>Object.keys(p.s||{})))];
   const cols=[...new Map(base.map(p=>[p.col,p.hex])).entries()];
-  const r=filtered(),shown=r.slice(0,F.shown);
-  V.innerHTML=`<section class="band"><div class="wrap"><div class="sec-h"><div><h1 style="font-size:clamp(28px,4vw,40px)">${esc(title)}</h1><span class="note">${r.length.toLocaleString('en-IN')} products${F.q?` matching “${esc(F.q)}”`:''}</span></div></div>
-  <div class="rail-inline" id="railMount"></div>
+  const r=filtered(),nCats=new Set(r.map(p=>p.c)).size;
+  V.innerHTML=`<section class="band"><div class="wrap"><div class="sec-h"><div><h1 style="font-size:clamp(28px,4vw,40px)">${esc(title)}</h1><span class="note">${r.length.toLocaleString('en-IN')} products${F.q?` matching “${esc(F.q)}”`:''}${r.length?` on ${nCats} ${nCats===1?'rail':'rails'}`:''}</span></div></div>
   <div class="shop"><aside class="filters" id="filters">
    ${F.mode!=='wish'?`<div><h3>Shop for</h3><div class="chips">${['','Men','Women','Kids'].map(g=>`<button class="chip ${F.g===g?'on':''}" data-f="g" data-v="${g}">${g||'Everyone'}</button>`).join('')}</div></div>`:''}
    <div><h3>Category</h3><div class="chips"><button class="chip ${!F.c?'on':''}" data-f="c" data-v="">All</button>${cats.map(c=>`<button class="chip ${F.c===c?'on':''}" data-f="c" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div></div>
@@ -349,12 +361,10 @@ function shop(title){
    <div><h3>Price</h3><div class="chips">${PR.map(([v,l])=>`<button class="chip ${F.price===v?'on':''}" data-f="price" data-v="${v}">${l}</button>`).join('')}</div></div>
    <label style="flex-direction:row;display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="fst" style="width:20px;min-height:20px" ${F.stock?'checked':''}> In stock only</label>
   </aside><div>
-   <div class="toolbar"><button class="btn ghost sm ftog" id="ftog">Filters</button><label style="display:flex;align-items:center;gap:8px">Sort <select id="sort">${[['pop','Popularity'],['new','Newest'],['lo','Price: low to high'],['hi','Price: high to low'],['off','Discount'],['rate','Rating']].map(([v,l])=>`<option value="${v}" ${F.sort===v?'selected':''}>${l}</option>`).join('')}</select></label></div>
-   ${shown.length?`<div class="grid">${shown.map(card).join('')}</div>`:`<div class="empty">${F.mode==='wish'?'Your wishlist is empty. Tap the heart on any product to save it.':'No products match these filters.'}</div>`}
-   ${r.length>F.shown?`<div class="more"><button class="btn ghost" id="more">Show more (${(r.length-F.shown).toLocaleString('en-IN')} left)</button></div>`:''}
+   <div class="toolbar"><button class="btn ghost sm ftog" id="ftog">Filters</button><label style="display:flex;align-items:center;gap:8px">Sort <select id="sort">${[['pop','Popularity'],['new','Newest'],['lo','Price: low to high'],['hi','Price: high to low'],['size','Size: smallest first'],['col','Colour'],['off','Discount'],['rate','Rating']].map(([v,l])=>`<option value="${v}" ${F.sort===v?'selected':''}>${l}</option>`).join('')}</select></label></div>
+   <div id="railMount"></div>
   </div></div></div></section>`;
-  const where=[F.c,title].filter(Boolean)[0];
-  mountRail(railFrom(r),{min:3,eyebrow:`${where} · ${Math.min(r.filter(railable).length,RAIL_MAX)} on the rail`,heading:'Pick one off the rail'});
+  mountShopRails(r);
 }
 
 /* ---------- product modal ---------- */
