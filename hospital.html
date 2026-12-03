@@ -1304,5 +1304,7 @@ placeCam(true);renderer.compile(scene,camera);$('#load').style.opacity=0;setTime
 // test hook: advance the world by hand when the page is in the background
 window.__hosp={P,camS,R,run:s=>{for(let i=0;i<Math.round(s*30);i++)step(1/30);placeCam(true);renderer.render(scene,camera);placeScreens();placeBubbles();drawMap($('#mini'),false)},walkTo:id=>walkTo(R[id]),enter,wave:cast=>{const n=NPC.find(m=>m.cast===cast);if(n&&n.p)n.p.wave={t:0}}};
 </script>
+<!-- faster repeat visits (sw.js) -->
+<script>if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})</script>
 </body>
 </html>

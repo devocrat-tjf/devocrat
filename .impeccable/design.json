@@ -1,0 +1,128 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-03T00:00:00Z",
+  "title": "Design System: DEVOCRAT",
+  "extensions": {
+    "colorMeta": {
+      "deep-space": { "role": "neutral", "displayName": "Deep Space", "canonical": "oklch(14.8% 0.017 278.4)", "tonalRamp": ["#0b0b0d", "#242529", "#404148", "#5f616a", "#80828c", "#a3a4ad", "#c8c9cf", "#eeeef2"] },
+      "void-black": { "role": "neutral", "displayName": "Void Black", "canonical": "oklch(12.4% 0.015 274.6)", "tonalRamp": ["#0b0b0d", "#242529", "#404248", "#5f6169", "#80828b", "#a3a5ac", "#c7c9ce", "#edeef1"] },
+      "observatory-panel": { "role": "neutral", "displayName": "Observatory Panel", "canonical": "oklch(20.0% 0.026 277.0)", "tonalRamp": ["#0a0b0e", "#23252b", "#3f414c", "#5e606f", "#7e8191", "#a2a4b1", "#c7c9d2", "#edeef3"] },
+      "starlight-white": { "role": "neutral", "displayName": "Starlight White", "canonical": "oklch(97.2% 0.008 286.3)", "tonalRamp": ["#0b0b0c", "#252527", "#424245", "#616165", "#828286", "#a4a4a8", "#c9c9cb", "#eeeef0"] },
+      "devocrat-gold": { "role": "primary", "displayName": "DEVOCRAT Gold", "canonical": "oklch(76.2% 0.139 90.0)", "tonalRamp": ["#110a00", "#322300", "#563e00", "#7d5c00", "#9f7e00", "#bca35c", "#dac898", "#f8eed2"] },
+      "brass-shadow": { "role": "primary", "displayName": "Brass Shadow", "canonical": "oklch(58.9% 0.114 85.9)", "tonalRamp": ["#110a00", "#312300", "#543e00", "#7b5c00", "#9e7d30", "#bba26b", "#d9c7a1", "#f8eed8"] },
+      "ivory-cream": { "role": "neutral", "displayName": "Ivory Cream", "canonical": "oklch(93.9% 0.028 86.6)", "tonalRamp": ["#0d0b08", "#28251e", "#464136", "#676151", "#898271", "#aaa498", "#cdc9bf", "#f1eee9"] },
+      "parchment-ivory": { "role": "neutral", "displayName": "Parchment Ivory", "canonical": "oklch(91.1% 0.026 86.9)", "tonalRamp": ["#0c0b08", "#28251e", "#464238", "#676153", "#888273", "#aaa599", "#ccc9c0", "#f0eee9"] },
+      "hairline": { "role": "neutral", "displayName": "Hairline", "canonical": "#ffffff20" }
+    },
+    "typographyMeta": {
+      "intro-display": { "displayName": "Intro Display", "purpose": "The single greeting word \"Hoi\" in the universe intro." },
+      "intro-headline": { "displayName": "Intro Headline", "purpose": "\"Welcome to\" and \"Universe\" around the logo; \"Universe\" in gold with 0.5em tracking." },
+      "title": { "displayName": "Planet Name", "purpose": "World names in the planet label card." },
+      "body": { "displayName": "Body", "purpose": "Shell default text and the text version's reading copy." },
+      "label": { "displayName": "Instruction Label", "purpose": "Mono uppercase instructions and metadata: hint bar, label world line, enter line." },
+      "reading-headline": { "displayName": "Reading Headline", "purpose": "The text version's h1; its h2s are 21px gold Georgia." }
+    },
+    "shadows": [
+      { "name": "label-glow", "value": "0 0 0 1px #0006, 0 14px 40px #000a, 0 0 30px color-mix(in srgb, var(--pl), transparent 75%)", "purpose": "Planet label card: dark ring, long soft drop and a glow in the planet's accent." },
+      { "name": "intro-lift", "value": "0 3px 8px #000, 0 0 30px #000, 0 0 60px #000c, 0 0 90px #d4ad3555", "purpose": "Text-shadow that keeps the intro greeting readable over the galaxy, with a faint gold halo." },
+      { "name": "logo-lift", "value": "drop-shadow(0 3px 4px #000) drop-shadow(0 0 26px #000) drop-shadow(0 0 34px #d4ad3566)", "purpose": "Filter on the DEVOCRAT logo over the universe." }
+    ],
+    "motion": [
+      { "name": "intro-in", "value": "opacity 1.1s ease, filter 1.1s ease, transform 1.4s cubic-bezier(.2,.8,.2,1)", "purpose": "Intro lines arrive from blur(18px) and scale(1.18) to sharp." },
+      { "name": "intro-out", "value": "0.9s to 1s; to blur(14px), scale(.92), translateY(-14px)", "purpose": "Intro lines leave; \"Hoi\" also opens its tracking to 0.35em." },
+      { "name": "label-fade", "value": "opacity .2s", "purpose": "Planet label shows and hides." },
+      { "name": "hint-fade", "value": "opacity .8s", "purpose": "Hint bar fades in after the intro." },
+      { "name": "pill-state", "value": "opacity .2s, border-color .2s", "purpose": "Pill buttons brighten to full gold on hover and focus." },
+      { "name": "camera-fly", "value": "1150ms ease-in-out (200ms with reduced motion)", "purpose": "Camera flies to a planet before its world opens." }
+    ],
+    "breakpoints": [
+      { "name": "phone", "value": "560px" },
+      { "name": "small-phone", "value": "420px" },
+      { "name": "tablet", "value": "900px" },
+      { "name": "small-desktop", "value": "1050px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Pill Button",
+      "kind": "button",
+      "refersTo": "pill-button",
+      "description": "Floating shell control, e.g. \"About DEVOCRAT · text version\". Quiet gold until touched.",
+      "html": "<button class=\"ds-pill\" type=\"button\"><span aria-hidden=\"true\">✦</span> About DEVOCRAT · text version</button>",
+      "css": ".ds-pill { padding: 7px 13px; border: 1px solid #d4ad3540; border-radius: 999px; background: #05060ccc; color: #cfc6b0; font: 500 11px/1.3 system-ui, sans-serif; letter-spacing: .04em; cursor: pointer; opacity: .8; transition: opacity .2s, border-color .2s, color .2s; } .ds-pill span { display: inline-block; margin-right: .45em; transition: transform .3s; } .ds-pill:hover, .ds-pill:focus-visible { opacity: 1; border-color: #d4ad35; color: #f3ead6; outline: none; } .ds-pill:hover span { transform: rotate(45deg) scale(1.3); }"
+    },
+    {
+      "name": "Hint Bar",
+      "kind": "custom",
+      "refersTo": "hint-pill",
+      "description": "Bottom-centre instruction pill shown after the intro.",
+      "html": "<p class=\"ds-hint\">Drag to spin the planets · Hover a planet to see its world · Click to enter</p>",
+      "css": ".ds-hint { display: inline-block; margin: 0; padding: 9px 16px; border: 1px solid #d4ad3540; border-radius: 999px; background: #05060ccc; color: #e9e1cf; font: 11px/1.4 \"Share Tech Mono\", monospace; letter-spacing: .14em; text-transform: uppercase; text-align: center; }"
+    },
+    {
+      "name": "Planet Label",
+      "kind": "card",
+      "refersTo": "planet-label",
+      "description": "Signature card naming a world beside its planet; glows in the planet's accent.",
+      "html": "<div class=\"ds-planet-label\" style=\"--pl:#8bbcff\"><small>WORLD 08 · STRUCTURE &amp; VISION</small><strong>Architect</strong><span>Blueprint grids, precision and structure.</span><em>Click to enter ↗</em></div>",
+      "css": ".ds-planet-label { display: inline-block; min-width: 190px; max-width: 260px; padding: 12px 16px 13px; border: 1px solid color-mix(in srgb, var(--pl, #d4ad35), transparent 35%); border-radius: 14px; background: #070912d9; backdrop-filter: blur(10px); box-shadow: 0 0 0 1px #0006, 0 14px 40px #000a, 0 0 30px color-mix(in srgb, var(--pl, #d4ad35), transparent 75%); } .ds-planet-label small { display: block; font: 10px/1.45 \"Share Tech Mono\", monospace; letter-spacing: .24em; color: var(--pl, #d4ad35); text-wrap: balance; } .ds-planet-label strong { display: block; margin: 7px 0 4px; font: 400 1.55rem/1.05 \"DM Serif Display\", Georgia, serif; color: #fff; } .ds-planet-label span { display: block; font-size: 12.5px; line-height: 1.4; color: #c9cbe0; } .ds-planet-label em { display: block; margin-top: 9px; font: normal 10px/1 \"Share Tech Mono\", monospace; letter-spacing: .18em; text-transform: uppercase; color: var(--pl, #d4ad35); }"
+    },
+    {
+      "name": "Close Button",
+      "kind": "button",
+      "refersTo": "close-button",
+      "description": "Round close control pinned to the top of the text version.",
+      "html": "<button class=\"ds-close\" type=\"button\" aria-label=\"Close\">✕</button>",
+      "css": ".ds-close { width: 40px; height: 40px; border: 1px solid #d4ad3566; border-radius: 50%; background: #0b0c14; color: #f3ead6; font-size: 16px; cursor: pointer; transition: border-color .2s; } .ds-close:hover, .ds-close:focus-visible { border-color: #d4ad35; outline: none; }"
+    },
+    {
+      "name": "Text Version Panel",
+      "kind": "card",
+      "refersTo": "text-version-panel",
+      "description": "Full-screen reading layer with the site's content for search engines and text readers.",
+      "html": "<article class=\"ds-reading\"><p class=\"ds-kick\">DEVOCRAT · The Joint Family</p><h1>Website, Web App &amp; Mobile App Development</h1><p>We design and build <strong>websites, web applications, mobile apps and custom software</strong>.</p><h2>Our services</h2><p>Distinctive, responsive websites. <a href=\"#\">See the demos</a></p></article>",
+      "css": ".ds-reading { max-width: 760px; padding: 32px 16px; background: #05060cf2; color: #e9e1cf; font: 16px/1.65 system-ui, -apple-system, \"Segoe UI\", sans-serif; } .ds-kick { color: #d4ad35; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; } .ds-reading h1 { margin: .2em 0 .6em; color: #f3ead6; font: 700 clamp(24px, 4vw, 34px)/1.25 Georgia, serif; } .ds-reading h2 { margin: 1.8em 0 .5em; color: #d4ad35; font: 700 21px/1.3 Georgia, serif; } .ds-reading strong { color: #f3ead6; } .ds-reading a { color: #e8c766; }"
+    },
+    {
+      "name": "Fallback Planet",
+      "kind": "button",
+      "refersTo": "fallback-planet",
+      "description": "Round world button shown when the 3D universe cannot start.",
+      "html": "<button class=\"ds-fb-planet\" type=\"button\" style=\"--pc:#0b95a6\">Hospital</button>",
+      "css": ".ds-fb-planet { width: 120px; aspect-ratio: 1; border-radius: 50%; border: 1px solid #ffffff30; background: radial-gradient(circle at 32% 28%, #fff8 0, var(--pc) 22%, #0b0d1a 78%); color: #fff; font: 600 13px/1.2 \"Space Grotesk\", sans-serif; text-shadow: 0 1px 4px #000; cursor: pointer; transition: transform .2s; } .ds-fb-planet:hover, .ds-fb-planet:focus-visible { transform: scale(1.05); outline: 2px solid #d4ad35; outline-offset: 3px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Gilded Observatory",
+    "overview": "DEVOCRAT is a night-sky gallery in black and metallic gold. The visitor arrives through a galaxy, is greeted (\"Hoi\", then \"Welcome to DEVOCRAT Universe\"), and lands in a 3D solar system where every planet is a door to a different studio. The shell is the observatory: deep space, gold dust, gold-edged glass. Each world behind a planet is a complete site in its own visual language, and nothing from the shell leaks into it except the DEVOCRAT wordmark and the way back.\n\nThe shell is a playful frame. It invites touch and play: planets spin under the pointer, labels glow in each planet's own colour, pills light up gold on hover, and the intro is theatre. It stays dark so the planet art and the worlds carry the colour, but it is never inert. Depth comes from glow on black: soft gold and accent halos on near-black glass, not grey drop shadows.\n\nThe twelve worlds are the proof of range, and every one is fully committed to its own style. The system below therefore has two layers: the shell tokens in the frontmatter, and a world register (in Colors and Typography) that records each world's own palette, font and corner language.",
+    "keyCharacteristics": [
+      "Deep-space black (`deep-space`, `void-black`) with metallic gold (`devocrat-gold`) as the one shell accent.",
+      "Ivory text on black; gold for lines, borders, loading states and the wordmark's DEV.",
+      "Glow on black: halos and accent-tinted borders, never flat grey shadows.",
+      "Mono uppercase labels for instructions, serif display for names, Orbitron and Josefin Sans for the intro.",
+      "Twelve worlds, twelve independent visual systems; the shell never restyles them."
+    ],
+    "rules": [
+      { "name": "The One Metal Rule", "body": "On the shell, gold is the only accent. Each planet's label may glow in that planet's own colour, but buttons, borders, loaders and brand marks are gold.", "section": "colors" },
+      { "name": "The Wordmark Rule", "body": "Wherever \"DEVOCRAT\" appears, DEV is metallic gold (a gold gradient, never flat yellow) and OCRAT is black on light grounds or ivory cream on dark grounds. Never the reverse. The logo file only gives the letter shape; CSS paints the colours through it. On the universe, DEV uses the `--gold-metal` gradient and OCRAT ivory. In the worlds, DEV is a metallic band built around `--logo-dev` (`brass-shadow` on light worlds, `devocrat-gold` on Architect, Automotive and Futuristic, a light gold on Salon). OCRAT is set by `--logo-ocrat`: black by default, ivory cream (#f3ead6) on the dark headers of Salon, Architect, Automotive and Futuristic.", "section": "colors" },
+      { "name": "The DEVOCRAT OS Rule", "body": "Screens shown inside 3D worlds (reception monitors, lobby TVs, kiosks, signs) use the DEVOCRAT OS theme: black with metallic gold and ivory cream, gold Art Deco lines, Cinzel for titles, Lexend for UI text. A screen that shows a prototype keeps that app's own theme.", "section": "colors" },
+      { "name": "The Mono-for-Instructions Rule", "body": "Share Tech Mono is reserved for instructions and metadata (how to move, which world, how to enter). Names and content never use it on the shell.", "section": "typography" },
+      { "name": "The Floating UI Rule", "body": "Nothing on the shell takes space from the universe. Every control floats over the canvas and can be hidden while the camera moves (the text-version pill fades out while flying into a world).", "section": "layout" },
+      { "name": "The Glow-Matches-Its-Owner Rule", "body": "A glow is always the colour of what it belongs to: a planet's label glows in that planet's accent, brand elements glow gold. No neutral grey shadows on the shell.", "section": "elevation" }
+    ],
+    "dos": [
+      "**Do** keep the shell on deep-space black (#090a12 / #05060c) with gold (#d4ad35) as its only accent.",
+      "**Do** write DEVOCRAT with DEV in metallic gold and OCRAT in black or ivory, everywhere.",
+      "**Do** make glows match their owner: planet accent for planet labels, gold for brand elements.",
+      "**Do** keep shell controls as floating pills that can step aside while the camera moves.",
+      "**Do** keep every world fully in its own register; when two worlds would share an effect, build a separate variant for each.",
+      "**Do** use the DEVOCRAT OS theme (black, gold, ivory, Art Deco lines, Cinzel, Lexend) for screens inside 3D worlds."
+    ],
+    "donts": [
+      "**Don't** put the shell's gold, pills or mono labels inside a world that did not choose them.",
+      "**Don't** reverse the wordmark (dark DEV with gold OCRAT) or fill DEV with flat yellow.",
+      "**Don't** use neutral grey drop shadows on the shell; depth there is glow on black.",
+      "**Don't** let a shell control cover a planet or the universe permanently."
+    ]
+  }
+}

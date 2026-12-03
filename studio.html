@@ -1136,5 +1136,7 @@ Promise.race([Promise.all(['600 italic 40px "Cormorant Garamond"','700 40px "Cor
 }
 }
 </script>
+<!-- faster repeat visits (sw.js) -->
+<script>if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})</script>
 </body>
 </html>

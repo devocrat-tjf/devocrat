@@ -558,13 +558,14 @@ function updateLabel(){
  label.classList.toggle('side',cls==='side');label.classList.toggle('below',cls==='below');label.style.left=x+'px';label.style.top=y+'px';
 }
 async function enter(i){
- if(state.phase!=='system'||i<0)return;state.phase='enter';const keep=i;state.hover=state.sel=state.focus=-1;updateLabel();hint.classList.remove('show');
+ if(state.phase!=='system'||i<0)return;state.phase='enter';const keep=i;state.hover=state.sel=state.focus=-1;updateLabel();hint.classList.remove('show');root.classList.add('is-entering');
  const p=planets[keep];p.lock=true;const pw=p.holder.getWorldPosition(new V3()),from=camera.position.clone(),fromT=target.clone();
  const to=pw.clone().addScaledVector(from.clone().sub(pw).normalize(),p.R*p.scale*3.2);
  state.near={pos:to.clone(),target:pw.clone(),up:camera.up.clone()};state.last=keep;
  await tween(reduce?200:1150,e=>{camera.position.lerpVectors(from,to,e);target.lerpVectors(fromT,pw,e);camera.lookAt(target)},easeInOut);
  const s=pw.clone().project(camera);
  openWorld(p.w.id,{clientX:(s.x+1)/2*innerWidth,clientY:(1-s.y)/2*innerHeight});
+ root.classList.remove('is-entering');
 }
 async function exitWorld(){
  state.phase='exit';root.classList.remove('away');root.inert=false;start();

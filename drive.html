@@ -2124,5 +2124,7 @@ Promise.race([Promise.all(['700 64px Syncopate','700 64px Saira','600 64px Saira
 }
 }
 </script>
+<!-- faster repeat visits (sw.js) -->
+<script>if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})</script>
 </body>
 </html>
