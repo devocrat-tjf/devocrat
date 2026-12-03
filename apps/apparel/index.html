@@ -289,10 +289,11 @@ function home(){
   mountRail(railItems(vis),{actionLabel:'Shop all styles',actionHref:'#shop'});
 }
 /* ---------- clothing rail (React widget built from rail-src/, loaded from rail/rail.js) ---------- */
-const RAILK={tee:'tee',shirt:'shirt',hoodie:'hoodie',jacket:'jacket',kurta:'coat',top:'knit'};
+const RAILK={tee:'tee',shirt:'shirt',hoodie:'hoodie',jacket:'jacket',kurta:'coat',top:'knit',pants:'pants',dress:'dress',saree:'saree'};
+const RAILTRIM={saree:'#d4a73a',pants:'#b8955a'}; // gold saree border, brass jeans button
 const RAIL_MAX=10,railable=p=>RAILK[p.t]&&stockOf(p)>0&&/^#[0-9a-f]{6}$/i.test(p.hex);
 const toRail=p=>{const o=off(p),st=stockOf(p),sz=Object.entries(p.s||{}).filter(([,n])=>+n>0).map(([s])=>s);
-  return {id:p.id,name:p.n,kind:RAILK[p.t],color:p.hex,tag:inr(p.p),description:p.d,
+  return {id:p.id,name:p.n,kind:RAILK[p.t],color:p.hex,trim:RAILTRIM[p.t],tag:inr(p.p),description:p.d,
     details:[p.f,p.b,`${p.g==='Kids'?'Kids':p.g+'’s'} ${p.c}`,p.col].filter(Boolean),
     price:inr(p.p),mrp:o?inr(p.m):'',off:o?o+'% off':'',rating:p.r?`${p.r}★ from ${(p.rc||0).toLocaleString('en-IN')} ratings`:'',
     sizes:sz.join(', '),stockNote:st<10?`Only ${st} left`:''}};
@@ -300,7 +301,7 @@ const toRail=p=>{const o=off(p),st=stockOf(p),sz=Object.entries(p.s||{}).filter(
 function railItems(vis){
   const pool=vis.filter(p=>railable(p)&&p.pat==='solid').sort((a,b)=>b.rc-a.rc);
   const used=new Set,hexes=new Set,out=[];
-  ['shirt','tee','hoodie','kurta','jacket','top','shirt','hoodie','tee','jacket'].forEach(t=>{
+  ['shirt','dress','tee','saree','hoodie','pants','kurta','jacket','top','dress'].forEach(t=>{
     const p=pool.find(x=>x.t===t&&!used.has(x.id)&&!hexes.has(x.hex))||pool.find(x=>x.t===t&&!used.has(x.id));
     if(p){used.add(p.id);hexes.add(p.hex);out.push(p)}});
   return out.map(toRail);
