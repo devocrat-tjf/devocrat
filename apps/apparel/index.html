@@ -66,6 +66,7 @@ nav.main{display:flex;gap:4px}nav.main a{padding:10px 12px;text-decoration:none;
 .strip{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;font-weight:500;font-size:15px;color:var(--mute);padding:14px 16px;border-bottom:1px solid var(--line)}
 .strip b{color:var(--ink)}
 .rail-band{padding:0 max(4vw,16px);border-bottom:1px solid var(--line)}.rail-band .wrap:empty{display:none}
+.rail-inline{margin:0 0 24px;border:1px solid var(--line);border-radius:20px;overflow:hidden}.rail-inline:empty{display:none}
 .sec-h{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:18px;flex-wrap:wrap}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
 .tile{background:var(--card);border-radius:14px;text-decoration:none;padding:10px 10px 12px;border:0;text-align:left;display:grid;gap:4px}
@@ -285,25 +286,38 @@ function home(){
   <section class="band"><div class="wrap"><div class="sec-h"><h2>Shop by category</h2></div><div class="tiles">${cats.map(x=>`<button class="tile" data-cat="${x.g}|${esc(x.c)}">${art(x.p,x.c)}<b>${x.g==='Kids'?'Kids ':x.g==='Men'?'Men’s ':'Women’s '}${esc(x.c)}</b><small>${x.n} styles</small></button>`).join('')}</div></div></section>
   <section class="band" style="padding-top:0"><div class="wrap"><div class="sec-h"><h2>Biggest discounts</h2><a href="#sale" class="lnk">View all</a></div><div class="grid">${deals.map(card).join('')}</div></div></section>
   <section class="band" style="padding-top:0"><div class="wrap"><div class="sec-h"><h2>New arrivals</h2><a href="#new" class="lnk">View all</a></div><div class="grid">${nw.map(card).join('')}</div></div></section>`;
-  mountRail(railItems(vis));
+  mountRail(railItems(vis),{actionLabel:'Shop all styles',actionHref:'#shop'});
 }
 /* ---------- clothing rail (React widget built from rail-src/, loaded from rail/rail.js) ---------- */
 const RAILK={tee:'tee',shirt:'shirt',hoodie:'hoodie',jacket:'jacket',kurta:'coat',top:'knit'};
+const RAIL_MAX=10,railable=p=>RAILK[p.t]&&stockOf(p)>0&&/^#[0-9a-f]{6}$/i.test(p.hex);
+const toRail=p=>{const o=off(p),st=stockOf(p),sz=Object.entries(p.s||{}).filter(([,n])=>+n>0).map(([s])=>s);
+  return {id:p.id,name:p.n,kind:RAILK[p.t],color:p.hex,tag:inr(p.p),description:p.d,
+    details:[p.f,p.b,`${p.g==='Kids'?'Kids':p.g+'’s'} ${p.c}`,p.col].filter(Boolean),
+    price:inr(p.p),mrp:o?inr(p.m):'',off:o?o+'% off':'',rating:p.r?`${p.r}★ from ${(p.rc||0).toLocaleString('en-IN')} ratings`:'',
+    sizes:sz.join(', '),stockNote:st<10?`Only ${st} left`:''}};
+// Home: a mixed pick of popular solid pieces, one of each kind in turn.
 function railItems(vis){
-  const pool=vis.filter(p=>RAILK[p.t]&&p.pat==='solid'&&stockOf(p)>0&&/^#[0-9a-f]{6}$/i.test(p.hex)).sort((a,b)=>b.rc-a.rc);
+  const pool=vis.filter(p=>railable(p)&&p.pat==='solid').sort((a,b)=>b.rc-a.rc);
   const used=new Set,hexes=new Set,out=[];
   ['shirt','tee','hoodie','kurta','jacket','top','shirt','hoodie','tee','jacket'].forEach(t=>{
     const p=pool.find(x=>x.t===t&&!used.has(x.id)&&!hexes.has(x.hex))||pool.find(x=>x.t===t&&!used.has(x.id));
     if(p){used.add(p.id);hexes.add(p.hex);out.push(p)}});
-  return out.map(p=>({id:p.id,name:p.n,kind:RAILK[p.t],color:p.hex,tag:inr(p.p),description:p.d,
-    details:[p.f,p.b,`${p.g}’s ${p.c}`,off(p)?off(p)+'% off':''].filter(Boolean)}));
+  return out.map(toRail);
 }
-function mountRail(items){
-  const el=$('#railMount');if(!el||!items.length)return;
+// Shop pages: the first pieces of the page's own list (same filters and sort), varied colours first.
+function railFrom(list){
+  const ok=list.filter(railable),out=[],hexes=new Set;
+  for(const p of ok){if(out.length>=RAIL_MAX)break;if(!hexes.has(p.hex)){hexes.add(p.hex);out.push(p)}}
+  for(const p of ok){if(out.length>=RAIL_MAX)break;if(!out.includes(p))out.push(p)}
+  return out.map(toRail);
+}
+function mountRail(items,o={}){
+  const el=$('#railMount');if(!el||items.length<(o.min||1))return;
   const go=()=>{if(!el.isConnected||!window.ECOMRail)return;window.ECOMRail.mount(el,{items,autoplay:true,
-    eyebrow:`On the rail · ${items.length} picks`,heading:'Brush along the rail',
-    caption:'Hover or tap a hanger to turn it round. Click it to lift it off and see the back.',
-    actionLabel:'Shop all styles',actionHref:'#shop',viewLabel:'View & buy',onView:id=>openP(id)})};
+    eyebrow:o.eyebrow||`On the rail · ${items.length} picks`,heading:o.heading||'Brush along the rail',
+    caption:'Hover or tap a hanger to turn it round. Click it to lift it off and see the price, sizes and back.',
+    actionLabel:o.actionLabel,actionHref:o.actionHref,viewLabel:'View & buy',onView:id=>openP(id)})};
   if(window.ECOMRail)go();else document.addEventListener('ecomrail:ready',go,{once:true});
 }
 const PR=[['','Any price'],['0-499','Under ₹500'],['500-999','₹500 – ₹999'],['1000-1999','₹1,000 – ₹1,999'],['2000-99999','₹2,000 and above']];
@@ -325,6 +339,7 @@ function shop(title){
   const cols=[...new Map(base.map(p=>[p.col,p.hex])).entries()];
   const r=filtered(),shown=r.slice(0,F.shown);
   V.innerHTML=`<section class="band"><div class="wrap"><div class="sec-h"><div><h1 style="font-size:clamp(28px,4vw,40px)">${esc(title)}</h1><span class="note">${r.length.toLocaleString('en-IN')} products${F.q?` matching “${esc(F.q)}”`:''}</span></div></div>
+  <div class="rail-inline" id="railMount"></div>
   <div class="shop"><aside class="filters" id="filters">
    ${F.mode!=='wish'?`<div><h3>Shop for</h3><div class="chips">${['','Men','Women','Kids'].map(g=>`<button class="chip ${F.g===g?'on':''}" data-f="g" data-v="${g}">${g||'Everyone'}</button>`).join('')}</div></div>`:''}
    <div><h3>Category</h3><div class="chips"><button class="chip ${!F.c?'on':''}" data-f="c" data-v="">All</button>${cats.map(c=>`<button class="chip ${F.c===c?'on':''}" data-f="c" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div></div>
@@ -337,6 +352,8 @@ function shop(title){
    ${shown.length?`<div class="grid">${shown.map(card).join('')}</div>`:`<div class="empty">${F.mode==='wish'?'Your wishlist is empty. Tap the heart on any product to save it.':'No products match these filters.'}</div>`}
    ${r.length>F.shown?`<div class="more"><button class="btn ghost" id="more">Show more (${(r.length-F.shown).toLocaleString('en-IN')} left)</button></div>`:''}
   </div></div></div></section>`;
+  const where=[F.c,title].filter(Boolean)[0];
+  mountRail(railFrom(r),{min:3,eyebrow:`${where} · ${Math.min(r.filter(railable).length,RAIL_MAX)} on the rail`,heading:'Pick one off the rail'});
 }
 
 /* ---------- product modal ---------- */
