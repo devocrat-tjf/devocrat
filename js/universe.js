@@ -5,6 +5,7 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 
 window.devocratUniverse=true;
 if(!window.WebGLRenderingContext)throw new Error('WebGL unavailable');
@@ -313,8 +314,9 @@ const PAL={
 /* ---------- planets: a plain textured sphere in orbit; a detailed living world on hover ---------- */
 // Sizes vary like a real system: small inner worlds, giants beyond the asteroid belt
 const SIZES=[.65,.72,.78,.65,.75,.83,1.24,1.12,.91,1.04,.81,.96],BELT_AFTER=5;
-const ORBITS=[];{let r=SUN_R+1.35+SIZES[0];for(let i=0;i<12;i++){if(i){r+=(SIZES[i-1]+SIZES[i])*.62+.08;if(i===BELT_AFTER+1)r+=.8}ORBITS.push(r)}}
-const BELT=[ORBITS[BELT_AFTER]+SIZES[BELT_AFTER]*.7,ORBITS[BELT_AFTER+1]-SIZES[BELT_AFTER+1]*.7],LAST=ORBITS[11]+SIZES[11];
+const ORBITS=[];{let r=SUN_R+1.35+SIZES[0];for(let i=0;i<12;i++){if(i){r+=(SIZES[i-1]+SIZES[i])*.62+.08;if(i===BELT_AFTER+1)r+=2.6}ORBITS.push(r)}}
+// belt sits in its own wide gap, clear of the planets on either side even when one grows on hover
+const BELT=[ORBITS[BELT_AFTER]+SIZES[BELT_AFTER]*1.9,ORBITS[BELT_AFTER+1]-SIZES[BELT_AFTER+1]*1.9],LAST=ORBITS[11]+SIZES[11];
 const DETAIL=small?20:30;
 
 function terrain(seed,R,pal){
@@ -349,21 +351,47 @@ float vnoise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(m
 const sunWorld={value:new V3()};
 // alphaMap reads the green channel, so copy the cloud cover from alpha into the colour channels
 function cloudAlpha(seed,w,h){const c=cloudCanvas(seed,w,h),g=c.getContext('2d'),img=g.getImageData(0,0,w,h),d=img.data;for(let i=0;i<d.length;i+=4){d[i]=d[i+1]=d[i+2]=d[i+3];d[i+3]=255}g.putImageData(img,0,0);return new THREE.CanvasTexture(c)}
-function planetMat(map,glow,atmo,seed){
- const m=new THREE.MeshStandardMaterial({map,roughness:.85});
- const u={uSunW:sunWorld,uCity:{value:new THREE.Color(glow).multiplyScalar(1.6)},uAtmC:{value:new THREE.Color(atmo)},uSeed:{value:seed}};
+/* Per-planet shader uniforms: sun position, night-light colour, atmosphere colour, and the wedge cut used by signatures */
+function planetUniforms(glow,atmo,seed){return {uSunW:sunWorld,uCity:{value:new THREE.Color(glow).lerp(new THREE.Color('#ffb060'),.65).multiplyScalar(1.05)},uAtmC:{value:new THREE.Color(atmo)},uSeed:{value:seed},uCut:{value:new THREE.Matrix4()},uCutOn:{value:0}}}
+/* Patch any material on a planet. Always: the wedge cut. look: sunlit/night shading extras (rim haze, terminator, and
+   night city lights unless city:false). grain: fine surface texture so the ground doesn't look like flat plastic. */
+function patchPlanet(m,u,o={}){
+ if(m.userData.dp)return m;m.userData.dp=1;const look=!!o.look,city=o.city!==false,grain=!!o.grain;
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);
-  sh.vertexShader='varying vec3 vWp,vWn,vOp;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;vWn=normalize(mat3(modelMatrix)*objectNormal);vOp=position;');
-  sh.fragmentShader='uniform vec3 uSunW,uCity,uAtmC;uniform float uSeed;varying vec3 vWp,vWn,vOp;\n'+GLSL_NOISE+'\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+  sh.vertexShader='varying vec3 vWp;'+(look?'varying vec3 vWn,vOp;':'')+'\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;'+(look?'vWn=normalize(mat3(modelMatrix)*objectNormal);vOp=position;':''));
+  let f='uniform float uCutOn;uniform mat4 uCut;varying vec3 vWp;\n'+(look?'uniform vec3 uSunW,uCity,uAtmC;uniform float uSeed;varying vec3 vWn,vOp;\n'+GLSL_NOISE+'\n':'')+sh.fragmentShader;
+  f=f.replace('void main() {','void main() {\n if(uCutOn>.5){vec3 cq=(uCut*vec4(vWp,1.)).xyz;if(cq.x>0.&&cq.y>0.&&cq.z>0.)discard;}');
+  if(grain)f=f.replace('#include <color_fragment>','#include <color_fragment>\n {vec3 gq=normalize(vOp);diffuseColor.rgb*=.82+.22*vnoise(gq*70.+uSeed)+.14*vnoise(gq*260.);}');
+  if(look)f=f.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
    {vec3 Nw=normalize(vWn),L=normalize(uSunW-vWp),Vw=normalize(cameraPosition-vWp);float ndl=dot(Nw,L),night=smoothstep(.06,-.2,ndl);
-    vec3 q=normalize(vOp);float c1=vnoise(q*5.+uSeed),c2=vnoise(q*34.+uSeed*1.7),c3=vnoise(q*95.+uSeed);
-    float city=smoothstep(.56,.8,c1)*smoothstep(.5,.82,c2)*(.5+.9*c3);
-    totalEmissiveRadiance+=uCity*city*night;
+    ${city?`vec3 q=normalize(vOp);float c1=vnoise(q*5.+uSeed),c2=vnoise(q*34.+uSeed*1.7),c3=vnoise(q*95.+uSeed);
+    totalEmissiveRadiance+=uCity*smoothstep(.56,.8,c1)*smoothstep(.5,.82,c2)*(.5+.9*c3)*night*.7;`:''}
     totalEmissiveRadiance+=vec3(1.,.42,.12)*exp(-pow(ndl/.07,2.))*.05;
-    float rim=pow(1.-max(dot(Nw,Vw),0.),3.);totalEmissiveRadiance+=uAtmC*rim*smoothstep(-.25,.5,ndl)*.55;}`)};
- m.customProgramCacheKey=()=>'devocrat-planet';
+    float rim=pow(1.-max(dot(Nw,Vw),0.),3.);totalEmissiveRadiance+=uAtmC*rim*smoothstep(-.25,.5,ndl)*.5;}`);
+  sh.fragmentShader=f};
+ m.customProgramCacheKey=()=>'dp'+(+look)+(+city)+(+grain);
  return m;
 }
+function planetMat(map,u){return patchPlanet(new THREE.MeshStandardMaterial({map,roughness:.85}),u,{look:true,grain:true})}
+// soft studio reflections for water, glass, metal and paint (made once; low intensity so night sides stay dark)
+const pmrem=new THREE.PMREMGenerator(renderer),envTex=pmrem.fromScene(new RoomEnvironment(),.04).texture;pmrem.dispose();
+/* hover ring: a translucent ribbon round the planet with the world's name repeating "NAME • NAME • …".
+   The texture is drawn on first hover (so the site font has loaded); front and back faces are separate so neither reads mirrored. */
+function makeNameRing(name,accent,R){
+ const grp=new THREE.Group();grp.rotation.order='ZXY';grp.rotation.set(.16,0,.1);grp.visible=false; // spin about its own axis, then tilt
+ const rad=R*1.36,H=R*.2,geo=new THREE.CylinderGeometry(rad,rad,H,160,1,true);
+ grp.userData.build=()=>{grp.userData.ready=true;
+  const c=document.createElement('canvas'),g=c.getContext('2d'),hC=128,font=`600 ${hC*.46}px Lexend, "Segoe UI", sans-serif`;g.font=font;
+  const unit=name.toUpperCase()+'   •   ',spaced=unit.split('').join(' ');const wU=Math.ceil(g.measureText(spaced).width);c.width=wU;c.height=hC;
+  g.fillStyle='rgba(8,8,16,.62)';g.fillRect(0,0,wU,hC);const ac=new THREE.Color(accent).getStyle();
+  g.fillStyle=ac;g.fillRect(0,6,wU,4);g.fillRect(0,hC-10,wU,4);
+  g.font=font;g.textBaseline='middle';g.shadowColor=ac;g.shadowBlur=14;g.fillStyle='#fffaf0';g.fillText(spaced,0,hC/2+2);
+  const n=Math.max(1,Math.round(2*Math.PI*rad/(wU/hC*H)));
+  const mk=(side,rep,op)=>{const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=THREE.RepeatWrapping;t.repeat.x=rep;t.anisotropy=8;
+   const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:t,transparent:true,opacity:0,side,depthWrite:false,toneMapped:false}));m.userData.op=op;grp.add(m);return m};
+  mk(THREE.FrontSide,n,1);mk(THREE.BackSide,-n,.45)};
+ grp.userData.set=v=>{grp.children.forEach(m=>m.material.opacity=v*m.userData.op);grp.scale.setScalar(.88+.12*v)};
+ return grp}
 function atmoShell(R,hex){
  return new THREE.Mesh(new THREE.SphereGeometry(R*1.13,64,40),new THREE.ShaderMaterial({...additive,side:THREE.BackSide,uniforms:{uC:{value:new THREE.Color(hex)},uI:{value:1},uSunW:sunWorld,uR:{value:R}},
   vertexShader:`varying vec3 vWp;varying vec3 vCtr;varying float vRw;uniform float uR;void main(){vec4 w=modelMatrix*vec4(position,1.);vWp=w.xyz;vCtr=(modelMatrix*vec4(0.,0.,0.,1.)).xyz;vRw=uR*length(modelMatrix[0].xyz);gl_Position=projectionMatrix*viewMatrix*w;}`,
@@ -403,24 +431,35 @@ function buildDetail(p){
  const P=g.attributes.position,cols=new Float32Array(P.count*3),n=new V3(),c=new THREE.Color();
  for(let i=0;i<P.count;i++){n.fromBufferAttribute(P,i).normalize();const v=t.h(n);P.setXYZ(i,...n.clone().multiplyScalar(t.rad(n)).toArray());t.color(n,v,c);cols.set([c.r,c.g,c.b],i*3)}
  g.setAttribute('color',new THREE.BufferAttribute(cols,3));g.computeVertexNormals();
- spinPart.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92})));
- spinPart.add(new THREE.Mesh(new THREE.SphereGeometry(R*1.002,64,48),new THREE.MeshStandardMaterial({color:pal.sea[1],roughness:.18,metalness:.25,transparent:true,opacity:.55})));
+ spinPart.add(new THREE.Mesh(g,patchPlanet(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9}),p.pu,{look:true,grain:true})));
+ // water: glossy, picks up the sun glint and soft sky reflections
+ spinPart.add(new THREE.Mesh(new THREE.SphereGeometry(R*1.002,96,64),patchPlanet(new THREE.MeshPhysicalMaterial({color:pal.sea[1],roughness:.34,metalness:0,clearcoat:.3,clearcoatRoughness:.35,envMap:envTex,envMapIntensity:.1,transparent:true,opacity:.8}),p.pu,{look:true,city:false})));
  if(pal.grid)spinPart.add(gridLines(R*1.012,pal.grid,.5));
- // towns on land, a capital with a landmark spire, roads between them
- const land=v=>{const x=t.h(v);return x>.05&&x<.45&&!(id==='auto'&&Math.abs(v.y)<.09)};
+ // towns on land, a capital with a landmark spire, roads between them (kept clear of the world's 3D signature)
+ const land=v=>{const x=t.h(v);return x>.05&&x<.45&&!(id==='auto'&&Math.abs(v.y)<.09)&&!(p.avoid&&p.avoid.some(a=>v.angleTo(a.dir)<a.ang))};
  const towns=[];for(let k=0;k<600&&!towns.length;k++){const v=new V3(gauss(r),gauss(r)*.4+.25,gauss(r)).normalize();if(land(v)&&Math.abs(v.y)<.6&&land(tangentJitter(v,.2,r)))towns.push(v)}
- for(let k=0;k<400&&towns.length<(small?4:6);k++){const v=new V3(gauss(r),gauss(r),gauss(r)).normalize();if(land(v)&&towns.every(o=>o.angleTo(v)>.7))towns.push(v)}
+ for(let k=0;k<1200&&towns.length<(small?9:15);k++){const v=new V3(gauss(r),gauss(r),gauss(r)).normalize();if(land(v)&&towns.every(o=>o.angleTo(v)>.48))towns.push(v)}
  if(!towns.length)towns.push(new V3(0,1,0));
+ // spacing test by dot product (fast: thousands of candidates per planet)
+ const clear=(v,gap)=>{const c=Math.cos(gap);for(let i=0;i<used.length;i++)if(used[i].dot(v)>c)return false;return true};
  const u=R*.4,city=new City(R,9000+p.i,t.rad),used=[];
  const cap=towns[0],[c0,c1,c2]=pal.lm;
  city.put([[G.cyl(u*.55,u*.65,u*.16,20),c0],[at(G.cyl(u*.16,u*.26,u*1.25,12),0,u*.16),c1],[at(G.torus(u*.3,u*.025),0,u*.75,0,0,0,Math.PI/2),c2,'glow'],[at(G.torus(u*.22,u*.02),0,u*1.05,0,0,0,Math.PI/2),c2,'glow'],
   [at(G.cone(u*.14,u*.8,12),0,u*1.41),c1],[at(G.sph(u*.05,8,6),0,u*2.21),c2,'glow'],...[0,1,2,3].map(k=>[at(G.cyl(u*.07,u*.09,u*.7,8),Math.cos(k*1.571)*u*.42,u*.16,Math.sin(k*1.571)*u*.42),c1])],cap,{yaw:0,hs:.55});
  used.push(cap);
- towns.forEach((tc,ti)=>{const count=ti?(small?20:34):(small?90:150),spread=ti?.26:.5,gap=ti?.075:.062;
-  for(let k=0;k<count*3&&count>0;k++){const v=tangentJitter(tc,spread,r);if(!land(v)||used.some(o=>o.angleTo(v)<gap))continue;used.push(v);const near=ti?1:1.45-.6*v.angleTo(tc)/spread;th.block(city,v,u*near,city.rnd)}});
+ towns.forEach((tc,ti)=>{const count=ti?(small?45:80):(small?130:220),spread=ti?.3:.5,gap=ti?.058:.052;
+  for(let k=0;k<count*3&&count>0;k++){const v=tangentJitter(tc,spread,r);if(!land(v)||!clear(v,gap))continue;used.push(v);const near=ti?1:1.45-.6*v.angleTo(tc)/spread;th.block(city,v,u*near,city.rnd)}});
+ // the countryside: houses and small blocks spread over all the remaining land, so no green area sits empty
+ {const gapF=small?.095:.07;for(let k=0;k<(small?2600:6500);k++){const v=new V3(gauss(r),gauss(r),gauss(r)).normalize();if(!land(v)||!clear(v,gapF))continue;used.push(v);th.block(city,v,u*(.62+r()*.2),city.rnd)}}
  spinPart.add(city.build(th.lines));
- const lift=R*.006;
- towns.slice(1).forEach(tc=>spinPart.add(ribbon(arc(cap,tc,60),R*.035,v=>Math.max(t.rad(v),R*1.002),lift,pal.road,pal.glow===pal.road)));
+ const lift=R*.006,rr=v=>Math.max(t.rad(v),R*1.002),hw=pal.glow===pal.road,roads=[];
+ // highways: each town joins its nearest town that is already connected (a road network, not a star)
+ const linked=[cap];towns.slice(1).sort((a,b)=>b.dot(cap)-a.dot(cap)).forEach(tc=>{let best=linked[0];for(const o of linked)if(o.dot(tc)>best.dot(tc))best=o;
+  roads.push(ribbon(arc(best,tc,Math.max(12,Math.round(best.angleTo(tc)*60))),R*.03,rr,lift,pal.road,hw));linked.push(tc)});
+ // streets fanning out of every town
+ towns.forEach((tc,ti)=>{for(let s=0;s<(ti?4:7);s++){const e=tangentJitter(tc,ti?.3:.5,r);if(land(e))roads.push(ribbon(arc(tc,e,16),R*.016,rr,lift*.8,pal.road))}});
+ // one mesh per road style keeps draw calls low
+ [true,false].forEach(g=>{const set=roads.filter(m=>m.material.isMeshBasicMaterial===g);if(!set.length)return;const m=new THREE.Mesh(mergeGeometries(set.map(s=>s.geometry)),set[0].material);set.forEach(s=>s.geometry.dispose());spinPart.add(m)});
  const ring=[];{const a=new V3().crossVectors(cap,Math.abs(cap.y)<.9?Y:X).normalize(),b=new V3().crossVectors(cap,a);for(let k=0;k<=72;k++){const th2=k/72*Math.PI*2;ring.push(cap.clone().multiplyScalar(Math.cos(.47)).add(a.clone().multiplyScalar(Math.cos(th2)*Math.sin(.47))).add(b.clone().multiplyScalar(Math.sin(th2)*Math.sin(.47))).normalize())}}
  spinPart.add(ribbon(ring,R*.03,v=>Math.max(t.rad(v),R*1.002),lift,pal.road));
  spinPart.add(ribbon(ring,R*.008,v=>Math.max(t.rad(v),R*1.002),lift*1.4,pal.glow,true));
@@ -428,21 +467,18 @@ function buildDetail(p){
   spinPart.add(ribbon(eq,R*.09,rr,lift,'#2a2a2e'));spinPart.add(ribbon(eq.map(v=>v.clone().setY(.042).normalize()),R*.012,rr,lift*1.3,'#ffffff',true));spinPart.add(ribbon(eq.map(v=>v.clone().setY(-.042).normalize()),R*.012,rr,lift*1.3,'#e10600',true))}
  // clouds
  const ctex=cloudAlpha(p.i,small?256:512,small?128:256);
- const clouds=new THREE.Mesh(new THREE.SphereGeometry(R*1.075,64,48),new THREE.MeshStandardMaterial({color:'#ffffff',alphaMap:ctex,transparent:true,opacity:id==='future'||id==='arch'?.18:.42,depthWrite:false,roughness:1}));
+ const clouds=new THREE.Mesh(new THREE.SphereGeometry(R*1.075,64,48),new THREE.MeshStandardMaterial({color:'#ffffff',alphaMap:ctex,transparent:true,opacity:id==='future'||id==='arch'?.08:.2,depthWrite:false,roughness:1}));
  spinPart.add(clouds);
+ // every part of the world shares the signature cut; solid buildings get soft reflections
+ spinPart.traverse(o=>{if(!o.material)return;const m=o.material;if(m.isMeshStandardMaterial&&!m.envMap&&o!==clouds){m.envMap=envTex;m.envMapIntensity=.15}patchPlanet(m,p.pu)});
  // ships on inclined orbits
  const ships=[];for(let k=0;k<(small?3:5);k++){const piv=new THREE.Group();piv.rotation.set((r()-.5)*1.4,r()*6.28,(r()-.5)*1.4);const s=makeShip(pal.glow);s.scale.setScalar(R*.055);s.position.set(R*(1.3+r()*.45),0,0);s.rotation.y=Math.PI;piv.add(s);still.add(piv);ships.push({piv,w:(.35+r()*.5)*(r()<.5?1:-1)});if(ships[ships.length-1].w<0)s.rotation.y=0}
- p.capital=cap.clone();
+ p.capital=(p.sigAnchor||cap).clone();
  return {grp,spinPart,still,clouds,ships};
 }
 
-/* Equirectangular artwork per world (2:1). The generated surface stays as a placeholder until the image loads. */
-const PLANET_TEX=PLANET_IMAGES; // set in content.js
 const PLANET_GLOW=glowTex([[0,'rgba(255,255,255,.9)'],[.3,'rgba(255,255,255,.55)'],[.36,'rgba(255,255,255,.32)'],[.6,'rgba(255,255,255,.08)'],[1,'rgba(255,255,255,0)']]);
 const texLoader=new THREE.TextureLoader();
-function shipsFor(p){const r=rng(7000+p.i*13),still=new THREE.Group(),ships=[];
- for(let k=0;k<(small?3:5);k++){const piv=new THREE.Group();piv.rotation.set((r()-.5)*1.4,r()*6.28,(r()-.5)*1.4);const s=makeShip(PLANET_ACCENT[p.id]);s.scale.setScalar(p.R*.055);s.position.set(p.R*(1.3+r()*.45),0,0);s.rotation.y=Math.PI;piv.add(s);still.add(piv);const w=(.35+r()*.5)*(r()<.5?1:-1);if(w<0)s.rotation.y=0;ships.push({piv,w})}
- return {grp:new THREE.Group(),still,ships,spinPart:new THREE.Group(),clouds:new THREE.Group()}}
 const planets=WORLDS.map((w,i)=>{
  const pr=rng(101+i*17),R=SIZES[i],r=ORBITS[i],pal=PAL[w.id],t=terrain(31+i*7,R,pal);
  const pivot=new THREE.Group();pivot.rotation.set((pr()-.5)*.05,0,(pr()-.5)*.05);system.add(pivot);
@@ -450,21 +486,21 @@ const planets=WORLDS.map((w,i)=>{
  const body=new THREE.Group();body.rotation.z=(pr()-.5)*.5;holder.add(body);
  const spin=new THREE.Group();body.add(spin);
  const atmoCol=new THREE.Color(PLANET_ACCENT[w.id]).lerp(new THREE.Color('#9cc4ff'),.35).lerp(new THREE.Color('#ffffff'),.15);
- const simple=new THREE.Mesh(new THREE.SphereGeometry(R,64,40),planetMat(surfaceTexture(t,small?256:384,small?128:192,cloudCanvas(i,128,64)),pal.glow,atmoCol,i*3.7));spin.add(simple);
+ const pu=planetUniforms(pal.glow,atmoCol,i*3.7);
+ const simple=new THREE.Mesh(new THREE.SphereGeometry(R,64,40),planetMat(surfaceTexture(t,small?256:384,small?128:192,cloudCanvas(i,128,64)),pu));spin.add(simple);
  const atmo=atmoShell(R,atmoCol);holder.add(atmo);
+ const nameRing=makeNameRing(w.name,PLANET_ACCENT[w.id],R);holder.add(nameRing);
  // drifting cloud layer, lit by the sun (thin on the digital worlds)
  const cloud=new THREE.Mesh(new THREE.SphereGeometry(R*1.014,64,40),new THREE.MeshStandardMaterial({color:'#ffffff',alphaMap:cloudAlpha(i+40,small?256:512,small?128:256),transparent:true,opacity:w.id==='future'||w.id==='arch'?.12:.38,depthWrite:false,roughness:1}));
  cloud.rotation.y=pr()*6;body.add(cloud);
- let textured=false;
- // a light 1024px surface first (about a quarter of the download); on bigger screens the sharp 2048px one replaces it once the page is idle
- const useTex=tex=>{tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());const old=simple.material.map;simple.material.map=tex;simple.material.roughness=.9;simple.material.needsUpdate=true;if(old&&old!==tex&&old.isTexture)old.dispose()};
- if(PLANET_TEX[w.id])texLoader.load(PLANET_TEX[w.id].replace(/\.webp$/,'-1k.webp'),tex=>{useTex(tex);textured=true;planetObj.textured=true;if(planetObj.detail&&planetObj.detail.grp){planetObj.spin.remove(planetObj.detail.spinPart);planetObj.body.remove(planetObj.detail.still);planetObj.detail=null}planetObj.capital=new V3(1,0,0);
-  if(!small){const hi=()=>texLoader.load(PLANET_TEX[w.id],useTex);'requestIdleCallback' in window?requestIdleCallback(()=>setTimeout(hi,1500+i*400),{timeout:8000}):setTimeout(hi,4000+i*400)}});
- const planetObj={w,id:w.id,i,R,r,t,pal,pivot,holder,body,spin,simple,atmo,cloud,detail:null,textured:false,angle:i*2.399963+.7,omega:.34*Math.pow(r/ORBITS[0],-1.5),scale:1,hl:0,grow:1};
+ // no photo artwork any more: every world is its own themed 3D planet (buildDetail); the painted sphere is only a placeholder until that is built
+ const planetObj={w,id:w.id,i,R,r,t,pal,pu,pivot,holder,body,spin,simple,atmo,cloud,nameRing,detail:null,textured:false,angle:i*2.399963+.7,omega:.34*Math.pow(r/ORBITS[0],-1.5),scale:1,hl:0,grow:1};
  return planetObj;
 });
-if(new URLSearchParams(location.search).has('unidebug'))window.__uni={planets,scene,camera}; // dev only
-function ensureDetail(p){if(p.detail)return;p.detail=p.textured?shipsFor(p):buildDetail(p);p.detail.grp.visible=false;p.spin.add(p.detail.spinPart);p.body.add(p.detail.still);p.detail.spinPart.visible=p.detail.still.visible=false}
+if(new URLSearchParams(location.search).has('unidebug'))window.__uni={planets,scene,camera,get state(){return state}}; // dev only
+function ensureDetail(p){if(p.detail)return;p.detail=buildDetail(p);p.spin.add(p.detail.spinPart);p.body.add(p.detail.still);
+ // the 3D world replaces the painted placeholder for good
+ p.simple.visible=false;p.cloud.visible=false}
 let buildQ=[];
 function queueDetails(){buildQ=planets.filter(p=>!p.detail);const next=()=>{const p=buildQ.shift();if(!p)return;if(state.phase==='system'&&active()<0)ensureDetail(p);else buildQ.unshift(p);setTimeout(next,small?700:350)};setTimeout(next,600)}
 
@@ -472,7 +508,7 @@ function queueDetails(){buildQ=planets.filter(p=>!p.detail);const next=()=>{cons
 function rockGeo(seed){const N=makeNoise(seed);let g=new THREE.IcosahedronGeometry(1,1);g.deleteAttribute('uv');g.deleteAttribute('normal');g=mergeVertices(g);const P=g.attributes.position,v=new V3();
  for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i);const k=1+N(v.x*1.7,v.y*1.7,v.z*1.7)*.55;P.setXYZ(i,v.x*k,v.y*k*.8,v.z*k)}const ng=g.toNonIndexed();ng.computeVertexNormals();return ng}
 function belt(rIn,rOut,count,thick,sMin,sMax,cols,dustCol,dustN){
- const grp=new THREE.Group(),mat=new THREE.MeshStandardMaterial({roughness:.95,flatShading:true}),m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),c=new THREE.Color();
+ const grp=new THREE.Group(),mat=new THREE.MeshStandardMaterial({roughness:.95,flatShading:true,transparent:true}),m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),c=new THREE.Color();
  for(let k=0;k<3;k++){const geo=rockGeo(70+k);geo.computeVertexNormals();const n=Math.floor(count/3),im=new THREE.InstancedMesh(geo,mat,n);
   for(let i=0;i<n;i++){const rr=lerp(rIn,rOut,clamp(.5+gauss()*.22,0,1)),a=R0()*Math.PI*2,s=sMin+(sMax-sMin)*Math.pow(R0(),3.2);
    q.setFromEuler(e.set(R0()*6,R0()*6,R0()*6));m.compose(new V3(Math.cos(a)*rr,gauss()*thick,Math.sin(a)*rr),q,new V3(s,s*(.6+R0()*.5),s*(.7+R0()*.4)));im.setMatrixAt(i,m);im.setColorAt(i,c.set(pick(R0,cols)).multiplyScalar(.7+R0()*.5))}
@@ -481,9 +517,11 @@ function belt(rIn,rOut,count,thick,sMin,sMax,cols,dustCol,dustN){
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('aColor',new THREE.Float32BufferAttribute(cc,3));g.setAttribute('aSize',new THREE.Float32BufferAttribute(sz,1));
  const dm=new THREE.ShaderMaterial({...additive,uniforms:{uPR:{value:PR}},vertexShader:`attribute float aSize;attribute vec3 aColor;uniform float uPR;varying vec3 vC;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(aSize*60./-mv.z,1.,3.)*uPR;vC=aColor;}`,
   fragmentShader:`varying vec3 vC;void main(){vec2 c=gl_PointCoord-.5;float a=exp(-dot(c,c)*14.);if(a<.02)discard;gl_FragColor=vec4(vC,a*.8);}`});
+ dm.uniforms.uOp={value:1};dm.fragmentShader=dm.fragmentShader.replace('varying vec3 vC;','uniform float uOp;varying vec3 vC;').replace('a*.8)','a*.8*uOp)');
+ grp.userData.fade=v=>{mat.opacity=v;mat.depthWrite=v>.98;dm.uniforms.uOp.value=v};
  grp.add(new THREE.Points(g,dm));system.add(grp);return grp}
 const asteroidBelt=belt(BELT[0],BELT[1],small?600:1200,.18,.025,.13,['#8b7d6b','#6e6458','#a08c74','#5b5048'],'#c9b9a0',small?1500:3000);
-const kuiperBelt=belt(LAST+1.1,LAST+4.2,small?900:1800,.45,.03,.17,['#8c96aa','#6f7891','#a9b2c6','#5d6378'],'#8f6bff',small?2500:5000);
+const kuiperBelt=belt(LAST+2.2,LAST+5.3,small?900:1800,.45,.03,.17,['#8c96aa','#6f7891','#a9b2c6','#5d6378'],'#8f6bff',small?2500:5000);
 
 /* ---------- views ---------- */
 let portrait=false,planetBase=1;
@@ -635,7 +673,16 @@ async function quickArrive(){ // later visits in the same session
  arrive();
 }
 let firstArrive=true;
-function arrive(){state.phase='system';applyView(systemView());hint.textContent=touchUI?'Drag to spin the planets · tap a planet to see its world · tap again to enter':'Drag to spin the planets · hover a planet to see its world · click to enter';hint.classList.add('show');if(firstArrive){firstArrive=false;queueDetails()}}
+function arrive(){state.phase='system';applyView(systemView());hint.textContent=touchUI?'Drag to spin the planets · tap a planet to see its world · tap again to enter':'Drag to spin the planets · hover a planet to see its world · click to enter';hint.classList.add('show');if(firstArrive){firstArrive=false;loadSignatures().then(queueDetails)}}
+/* 3D signature shapes per world (js/planet-signatures.js), loaded once the system is on screen; a failure leaves the plain planets */
+async function loadSignatures(){
+ if(new URLSearchParams(location.search).get('sig')==='0')return;
+ try{const {buildSignature}=await import('./planet-signatures.js');
+  // a signature sits on the spinning globe, so it turns with the planet; its anchor is the side shown on hover
+  planets.forEach(p=>{const s=buildSignature(p.id,p.R,{env:envTex,rad:v=>Math.max(p.t.rad(v),p.R*1.002)});if(!s)return;p.sig=s;p.spin.add(s.group);
+   p.sigAnchor=s.anchor;p.avoid=s.avoid;if(p.detail&&s.anchor)p.capital=s.anchor.clone();if(s.cut)p.pu.uCutOn.value=1});
+ }catch(e){console.warn('3D planet signatures unavailable',e)}
+}
 
 /* ---------- picking, label, entering ---------- */
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),tmp=new V3();
@@ -751,17 +798,22 @@ function frame(now){
  planets.forEach((p,i)=>{
   p.pivot.getWorldQuaternion(qPar);p.holder.quaternion.copy(qPar.invert().multiply(qRoll));
   p.angle+=p.omega*tAdv;p.holder.position.set(Math.cos(p.angle)*p.r,0,-Math.sin(p.angle)*p.r);
+  if(p.sig){p.sig.update(dt,p.hl,clock);if(p.sig.wobble)p.spin.scale.fromArray(p.sig.wobble(clock,p.hl))}
   const on=i===act||(p.lock&&state.phase!=='system');
   if(on&&p.capital){p.drift=(p.drift||0)+dt*.07;const cl=p.body.worldToLocal(camera.position.clone());let d=Math.atan2(cl.x,cl.z)-Math.atan2(p.capital.x,p.capital.z)+p.drift-p.spin.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));p.spin.rotation.y+=d*(1-Math.exp(-Math.min(real,250)/1000*4))}
   else{p.drift=0;p.spin.rotation.y+=.15*tAdv}
   if(on){const rp=pxRadius(p,planetBase),T=Math.min(.3*Math.min(innerWidth,innerHeight),rp*4.6);p.grow=Math.max(1.8,T/rp)}
   p.hl+=((on?1:0)-p.hl)*k;p.scale=planetBase*(1+(p.grow-1)*easeOut(p.hl));p.holder.scale.setScalar(p.scale);p.atmo.material.uniforms.uI.value=.85+.5*p.hl;p.cloud.rotation.y+=dt*.025;hlMax=Math.max(hlMax,p.hl);
-  const det=p.detail&&p.hl>.06;p.simple.visible=p.textured||!det;
-  if(p.detail){p.detail.spinPart.visible=p.detail.still.visible=det;if(det){p.detail.clouds.rotation.y+=dt*.04;p.detail.ships.forEach(s=>s.piv.rotation.y+=s.w*dt)}}
+  {const nr=p.nameRing;if(p.hl>.02){if(!nr.userData.ready)nr.userData.build();nr.visible=true;nr.userData.set(easeOut(p.hl));nr.rotation.y-=dt*.3}else nr.visible=false}
+  if(p.detail){p.detail.clouds.rotation.y+=dt*.04;p.detail.ships.forEach(s=>s.piv.rotation.y+=s.w*dt)}
+  // the wedge cut follows the spinning globe (after this frame's spin is applied)
+  if(p.sig&&p.sig.cut){p.sig.cut.updateWorldMatrix(true,false);p.pu.uCut.value.copy(p.sig.cut.matrixWorld).invert()}
  });
  fill.intensity=.35+.75*hlMax;ambient.intensity=.1+.18*hlMax;
  moons.forEach(m=>{m.a+=m.w*tAdv;m.mesh.position.set(Math.cos(m.a)*m.r,0,Math.sin(m.a)*m.r);m.mesh.rotation.y+=dt*.3});
  asteroidBelt.rotation.y+=.02*tAdv;kuiperBelt.rotation.y+=.006*tAdv;
+ // belts step back while a world is in focus, so they never cover it
+ asteroidBelt.userData.fade(1-.75*hlMax);kuiperBelt.userData.fade(1-.75*hlMax);
  sun.rotation.y+=dt*.03;corona.material.rotation+=dt*.006;
  updateLabel();
  if(earthIntro)earthIntro.tick(dt);
