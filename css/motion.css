@@ -303,64 +303,6 @@ body.m-cursor-on:not(.m-text) .m-scissors{opacity:1}
 .m-doodle-arrow{width:90px;left:-70px;top:-46px;stroke:#2a9d8f;rotate:-8deg}
 @media (max-width:900px){#worldView.theme-illus .m-page-r{margin-top:18px;border-left-width:3px}#worldView.theme-illus .m-page-l{border-right-width:3px}#worldView.theme-illus .m-page-r:before,.m-doodle-arrow{display:none}.m-note-a{position:static;display:inline-block;margin-top:10px}}
 /* ==========================================================================
-   ARCHITECT (js/worlds/arch.js)
-   ========================================================================== */
-/* Shutter blinds (W2) */
-.m-blinds{position:fixed;inset:0;z-index:60;display:flex;pointer-events:none}
-.m-blinds i{flex:1;height:100%;background:linear-gradient(90deg,#0b335f,#0f4580 60%,#0b335f);border-right:1px solid #8bbcff55}
-/* Bending grid (A6) */
-#worldView.theme-arch .m-bendgrid{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
-/* 3D model (D1) */
-#worldView .m-model{height:300vh;padding:0;border-top:1px solid #ffffff44}
-.m-model-stick{position:sticky;top:0;height:100vh;display:grid;grid-template-columns:minmax(240px,.8fr) 1.6fr;gap:clamp(16px,3vw,48px);align-items:center;padding:84px clamp(16px,6vw,86px) 24px;box-sizing:border-box}
-.m-model-stage{position:relative;height:min(72vh,640px);border:1px solid #ffffff44;background:radial-gradient(ellipse at 50% 60%,#11467f,#0d3b6e 70%)}
-.m-model-stage canvas{display:block;width:100%;height:100%}
-.m-model-labels span{position:absolute;left:0;top:0;opacity:0;white-space:nowrap;padding:4px 8px 4px 22px;font:12px/1 "Share Tech Mono",monospace;letter-spacing:.1em;color:#e8f1ff;pointer-events:none}
-.m-model-labels span:before{content:"";position:absolute;left:0;top:50%;width:16px;border-top:1px dashed #8bbcff}
-.m-model-labels b{color:#8bbcff;font-weight:400}
-.m-model-legend{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:2px}
-.m-model-legend li{display:grid;grid-template-columns:44px 1fr;column-gap:10px;padding:10px 12px;border-left:2px solid #ffffff22;transition:border-color .3s,background-color .3s}
-.m-model-legend li b{grid-row:span 2;font:400 13px/1.4 "Share Tech Mono",monospace;color:#8bbcff}
-.m-model-legend li span{font:700 15px/1.2 "Space Grotesk",sans-serif;text-transform:uppercase;letter-spacing:.04em}
-.m-model-legend li small{color:#cfe3ffaa;font-size:13px}
-.m-model-legend li.on{border-left-color:#fff;background:#ffffff12}
-.m-model-fallback{display:none;position:absolute;inset:auto 16px 16px;margin:0;font:13px "Share Tech Mono",monospace;color:#cfe3ff}
-.m-no3d .m-model-fallback{display:block}
-.m-model-scale{position:absolute;right:12px;bottom:10px;font:10px "Share Tech Mono",monospace;letter-spacing:.16em;color:#8bbcffaa}
-@media (max-width:800px){.m-model-stick{grid-template-columns:1fr;align-content:center;padding-top:86px}.m-model-stage{height:46vh}.m-model-legend{display:none}.m-model-text .wsub{display:none}}
-/* Split-screen opposite scroll (S11) */
-#worldView .m-split{padding-top:80px;padding-bottom:40px}
-#worldView .m-split .aboutgrid{position:sticky;top:80px;overflow:hidden;grid-template-columns:1fr 1fr;align-items:start}
-.m-split-l .highlights{margin-top:28px}
-.m-split-r{display:grid;gap:28px}
-.m-sheet{margin:0;border:1px solid #ffffff66;background:#0b335f;padding:14px;position:relative}
-.m-sheet figcaption{display:flex;align-items:baseline;gap:10px;font:12px "Share Tech Mono",monospace;letter-spacing:.14em;color:#e8f1ff;border-bottom:1px solid #ffffff33;padding-bottom:10px}
-.m-sheet figcaption b{color:#8bbcff;font-weight:400}
-.m-sheet figcaption small{margin-left:auto;color:#cfe3ffaa;letter-spacing:.04em;font-family:"Space Grotesk",sans-serif}
-.m-sheet svg{display:block;width:100%;height:auto;margin-top:8px}
-.m-sheet svg text{fill:#8bbcff;stroke:none;font:12px "Share Tech Mono",monospace}
-.m-sheet-block{position:absolute;right:14px;bottom:10px;font:10px "Share Tech Mono",monospace;letter-spacing:.14em;color:#8bbcff99}
-/* Hatch fill buttons (H2, Architect) */
-#worldView.theme-arch .m-hatch-btn{position:relative;overflow:hidden;isolation:isolate}
-#worldView.theme-arch .m-hatch-btn:hover{background:transparent;color:#fff}
-#worldView.theme-arch .m-hatch{position:absolute;inset:0;z-index:-1;pointer-events:none;background:repeating-linear-gradient(-45deg,#ffffff55 0 1.2px,transparent 1.2px 7px),#ffffff14}
-.m-dimline{position:fixed;left:0;top:0;z-index:31;display:flex;align-items:center;gap:6px;pointer-events:none;opacity:0;transform-origin:50% 50%;color:#8bbcff;font:11px/1 "Share Tech Mono",monospace;letter-spacing:.1em}
-.m-dimline i{flex:1;height:9px;border:1px solid #8bbcff;border-top:0;border-bottom:0;position:relative}
-.m-dimline i:after{content:"";position:absolute;left:0;right:0;top:4px;border-top:1px solid #8bbcff}
-/* Crosshair (C8) */
-body[data-m-world="arch"].m-cursor-on .m-cursor-dot,
-body[data-m-world="arch"].m-cursor-on:not(.m-text) .m-cursor-ring{opacity:0}
-.m-xh{position:fixed;inset:0;z-index:2147482990;pointer-events:none;opacity:0;transition:opacity .2s}
-body.m-cursor-on .m-xh{opacity:1}
-.m-xh-h,.m-xh-v{position:absolute;left:0;top:0;background:#8bbcff66;will-change:transform}
-.m-xh-h{width:100%;height:1px}.m-xh-v{width:1px;height:100%}
-.m-xh-box{position:absolute;left:0;top:0;will-change:transform}
-.m-xh-box i{position:absolute;width:8px;height:8px;border:0 solid #fff}
-.m-xh-box i:nth-child(1){left:0;top:0;border-top-width:1.5px;border-left-width:1.5px}.m-xh-box i:nth-child(2){right:0;top:0;border-top-width:1.5px;border-right-width:1.5px}
-.m-xh-box i:nth-child(3){left:0;bottom:0;border-bottom-width:1.5px;border-left-width:1.5px}.m-xh-box i:nth-child(4){right:0;bottom:0;border-bottom-width:1.5px;border-right-width:1.5px}
-.m-xh-read{position:absolute;left:0;top:0;padding:3px 6px;background:#0b335fe6;border:1px solid #8bbcff88;color:#e8f1ff;font:11px/1 "Share Tech Mono",monospace;letter-spacing:.08em;white-space:pre}
-
-/* ==========================================================================
    FUNNY (js/worlds/funny.js)
    ========================================================================== */
 #worldView.theme-funny .m-pop{scale:var(--pop-s,1);translate:var(--pop-x,0px) var(--pop-y,0px)}

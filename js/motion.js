@@ -196,8 +196,8 @@
   /* Each world's file loads only when that world is opened, so the first visit doesn't download all ten.
      Once the home page has settled, they are fetched quietly in the background, so opening one is still instant.
      CUSTOM_ENTER lists the worlds with their own entry effect (it has to be known before their file arrives). */
-  const WORLD_FILES = ['modern', 'elegant', 'hospital', 'salon', 'illus', 'mandala', 'arch', 'funny', 'kids', 'future'];
-  const CUSTOM_ENTER = new Set(['arch', 'elegant', 'future', 'illus']);
+  const WORLD_FILES = ['modern', 'elegant', 'hospital', 'salon', 'illus', 'mandala', 'funny', 'kids', 'future'];   /* Architect is tower.html (FULL_WORLDS in app.js) */
+  const CUSTOM_ENTER = new Set(['elegant', 'future', 'illus']);
   const loading = {};
   const loadWorld = id => loading[id] || (loading[id] = new Promise((ok, no) => {
     if (WORLDS[id] || !WORLD_FILES.includes(id)) return ok();

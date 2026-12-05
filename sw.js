@@ -8,7 +8,7 @@
  * apps/ is left alone: some demos (CRMcrat, SALONcrat) have their own service workers.
  * Bump VERSION to throw away every saved copy (rarely needed: refreshes happen on their own).
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CODE = 'devocrat-code-' + VERSION;     // html, css, js, json
 const MEDIA = 'devocrat-media-' + VERSION;   // images, models, sounds, fonts
 const CDN = 'devocrat-cdn-' + VERSION;       // versioned CDN files
