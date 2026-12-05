@@ -97,8 +97,19 @@ button.chip{cursor:pointer;color:inherit;font-family:inherit}
 #demo{position:fixed;inset:0;z-index:11;display:flex;flex-direction:column;gap:10px;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));background:rgba(8,9,11,.86)}
 #demo .dbar{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 18px}
 #demo .dbar b{flex:1;min-width:0;font:700 16px/1.2 Cinzel,Georgia,serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#demo iframe{flex:1;width:100%;border:0;border-radius:14px;background:#fff}
-@media (max-width:760px){#demo .dbar a{display:none}}
+#demo iframe{border:0;background:#fff}
+#demo .dwrap{flex:1;min-height:0;display:flex;gap:16px;align-items:stretch}
+#dFrame{flex:1;min-width:0;height:100%;border-radius:14px}
+/* the phone version beside it, in a phone-shaped frame (portrait); the visitor can use it right here */
+#demo .dphone{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%}
+#demo .pbody{flex:1;min-height:0;aspect-ratio:9/19.5;padding:10px;border-radius:38px;background:linear-gradient(145deg,#2a2b2f,#0c0d0f);box-shadow:0 0 0 1px rgba(232,200,112,.35),0 18px 50px rgba(0,0,0,.55);position:relative}
+#demo .pbody::before{content:"";position:absolute;left:50%;top:16px;width:70px;height:18px;margin-left:-35px;border-radius:10px;background:#0c0d0f;z-index:1;pointer-events:none}
+#demo .pbody iframe{width:100%;height:100%;border-radius:28px}
+#demo .dphone small{font:500 11px/1 Lexend;letter-spacing:.14em;text-transform:uppercase;color:var(--ink2)}
+#demo.nophone .dphone{display:none}
+#demo:fullscreen{padding:10px;background:#08090b}
+@media (max-width:980px){#demo .dphone{display:none}}
+@media (max-width:760px){#demo .dbar a{display:none}#dFull .t{display:none}}
 /* stage 6: site wiring + text version */
 .tops{display:flex;gap:8px}
 .inside #bText{opacity:0;pointer-events:none}
@@ -171,8 +182,11 @@ button.chip{cursor:pointer;color:inherit;font-family:inherit}
 <div id="liftHud" class="panel hidden2" aria-live="polite"><span class="ar" id="lArr">▲</span><b id="lNum">G</b><small id="lName">Grand lobby</small></div>
 <div id="fade"></div>
 <div id="demo" hidden>
-  <div class="dbar panel"><b id="dName"></b><a id="dNew" class="chip" target="_blank" rel="noopener">Open in a new tab ↗</a><button id="dX" class="chip" type="button">Close ×</button></div>
-  <iframe id="dFrame" title="Live app demo"></iframe>
+  <div class="dbar panel"><b id="dName"></b><button id="dFull" class="chip" type="button" aria-pressed="false">⛶ <span class="t">Full screen</span></button><a id="dNew" class="chip" target="_blank" rel="noopener">Open in a new tab ↗</a><button id="dX" class="chip" type="button">Close ×</button></div>
+  <div class="dwrap">
+    <iframe id="dFrame" title="Live app demo (computer)"></iframe>
+    <div class="dphone" id="dPhone"><div class="pbody"><iframe id="dFrameM" title="Live app demo (phone)"></iframe></div><small>Phone version · try it here</small></div>
+  </div>
 </div>
 <div id="load"><div><span class="wm"><span class="d">DEV</span><span class="o">OCRAT</span></span><small>PREPARING THE SITE</small></div></div>
 <div id="err" hidden><div><p>This 3D page needs WebGL, which this browser could not start.</p><p><button class="chip" id="bText0" type="button">Read the tower as text</button> <a class="chip" href="index.html">Back to the DEVOCRAT site</a></p></div></div>
@@ -2456,10 +2470,11 @@ function interiorMats() {
   }, { h: 256 });
   IM = {
     marble: std({ map: marbleT, roughness: .16 }, .55), oak: std({ map: oakT, roughness: .42 }, .4), carpet: std({ map: carpetT, roughness: .96 }, .15),
-    slat: std({ map: slatT, roughness: .55 }, .35), walnut: std({ color: 0x4a2c1a, roughness: .45 }, .45), cream: std({ color: 0xe6ddcc, roughness: .85 }, .3),
+    slat: std({ map: slatT, roughness: .72 }, .3), walnut: std({ color: 0x4a2c1a, roughness: .45 }, .45), cream: std({ color: 0xe6ddcc, roughness: .85 }, .3),
     ceil: std({ color: 0xcfc6b8, roughness: .95 }, .12), led: std({ color: 0xffffff, emissive: 0xfff0d6, emissiveIntensity: 1.1 }, 0),
     gold: phys({ color: 0xd4a94c, roughness: .24, metalness: 1, clearcoat: .5 }, 1.3), black: std({ color: 0x17181a, roughness: .35, metalness: .55 }, .7),
-    steel: std({ color: 0xc8ccd0, roughness: .22, metalness: 1 }, 1.1), brushed: std({ color: 0xb79a62, roughness: .3, metalness: 1 }, 1.1),
+    /* satin, not mirror: a mirror finish turned the lift's ceiling light into a glaring spot on the doors */
+    steel: std({ color: 0xc8ccd0, roughness: .42, metalness: 1 }, 1.0), brushed: std({ color: 0xb79a62, roughness: .55, metalness: 1 }, 1.0),
     velvet: phys({ color: 0x1d2f8f, roughness: .85, sheen: 1, sheenColor: new THREE.Color(0x9fb3ff), sheenRoughness: .35 }, .5),
     sage: phys({ color: 0x6f8f76, roughness: .8, sheen: .6, sheenColor: new THREE.Color(0xcfe6d4), sheenRoughness: .4 }, .4),
     leather: phys({ color: 0x7a4326, roughness: .45, clearcoat: .35 }, .6), fabric: std({ color: 0xcdbfa6, roughness: .95 }, .25),
@@ -2497,7 +2512,8 @@ function osTex(w, h, draw) {
 function screenMesh(tex, w, h, x, y, z, ry, g, frame = true) {
   const s = new THREE.Group(); s.position.set(x, y, z); s.rotation.y = ry; g.add(s);
   if (frame) box(w + .12, h + .12, .08, IM.black, 0, 0, -.05, s);
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), std({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: .9, roughness: .25 }, .3)); m.position.z = .002; s.add(m);
+  /* matte, anti-glare screen: a glossy one mirrored the room's lamps as a bright "flashlight" spot */
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), std({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: .9, roughness: .92, metalness: 0 }, .05)); m.position.z = .002; s.add(m);
   return s;
 }
 /* furniture */
@@ -2561,6 +2577,133 @@ function bookshelf(x, z, ry, g, w = 2.4, h = 2.6) {
     let xx = -w / 2 + .08; while (xx < w / 2 - .12) { const bw = rr(.03, .07, r), bh = rr(.22, .34, r); if (r() < .12) { xx += .2; continue; }
       books.push(tint(at(new THREE.BoxGeometry(bw, bh, rr(.2, .26, r)), xx + bw / 2, y + .02 + bh / 2, 0), new THREE.Color().setHSL(pick([.02, .08, .58, .33, .12], r), rr(.25, .55, r), rr(.2, .45, r)).getHex())); xx += bw + .004; } }
   b.add(SH(new THREE.Mesh(mergeGeometries(books.map(ni)), std({ vertexColors: true, roughness: .7 }, .3))));
+}
+/* ---- more furniture: upholstered benches, lounge chairs, coffee tables, lamps, rugs, pendants, café, meeting pods, art ---- */
+let FURN = null;                                                      /* shared materials and textures, made once */
+function furnMats() {
+  if (FURN) return FURN;
+  const rugT = (base, line, seed) => ctex(512, (c, W) => {
+    const r = rng(seed); c.fillStyle = base; c.fillRect(0, 0, W, W);
+    for (let i = 0; i < 2600; i++) { c.fillStyle = `rgba(${r() < .5 ? '255,255,255' : '0,0,0'},${rr(.02, .05, r)})`; c.fillRect(r() * W, r() * W, 2, 2); }   /* pile */
+    c.strokeStyle = line; c.lineWidth = 8; c.strokeRect(26, 26, W - 52, W - 52); c.lineWidth = 2; c.strokeRect(44, 44, W - 88, W - 88);
+    c.globalAlpha = .55; for (let k = 0; k < 6; k++) { c.beginPath(); c.arc(W / 2, W / 2, 40 + k * 30, 0, 7); c.stroke(); } c.globalAlpha = 1;
+  });
+  const artT = seed => ctex(512, (c, W, H) => {
+    const r = rng(seed); c.fillStyle = pick(['#efe8da', '#1c2230', '#e9e1cf', '#22262b'], r); c.fillRect(0, 0, W, H);
+    for (let i = 0; i < 6; i++) { c.globalAlpha = rr(.55, .95, r); c.fillStyle = pick(['#c99a3a', '#1d2f8f', '#6f8f76', '#b5523a', '#d9c6a5', '#2b2c2e'], r);
+      if (r() < .5) { c.beginPath(); c.arc(rr(60, W - 60, r), rr(60, H - 60, r), rr(30, 120, r), 0, 7); c.fill(); } else c.fillRect(rr(0, W - 200, r), rr(0, H - 120, r), rr(80, 260, r), rr(40, 160, r)); }
+    c.globalAlpha = 1; c.strokeStyle = '#c99a3a'; c.lineWidth = 3; c.beginPath(); c.moveTo(rr(0, W, r), 0); c.bezierCurveTo(rr(0, W, r), H * .4, rr(0, W, r), H * .6, rr(0, W, r), H); c.stroke();
+  }, { h: 320 });
+  FURN = {
+    rugs: [rugT('#7a3b2a', '#d9b26a', 1), rugT('#24304f', '#c99a3a', 2), rugT('#5d6b55', '#efe3c4', 3), rugT('#3a2f2a', '#c99a3a', 4)].map(t => std({ map: t, roughness: .97 }, .08)),
+    arts: [11, 12, 13, 14, 15, 16].map(s => std({ map: artT(s), roughness: .8 }, .15)),
+    cushion: [0x8a3b2f, 0x2f4a6a, 0xcdbfa6, 0x6f8f76, 0x3d3a37, 0xb98a46].map(c => phys({ color: c, roughness: .88, sheen: .5, sheenColor: new THREE.Color(0xffffff), sheenRoughness: .5 }, .3)),
+    shade: std({ color: 0xf3e6cc, emissive: 0xffd9a0, emissiveIntensity: .55, roughness: .9, side: THREE.DoubleSide }, .1),
+    glow: std({ color: 0xffffff, emissive: 0xffe2b5, emissiveIntensity: 1.4 }, 0)
+  };
+  return FURN;
+}
+/* merges every plain mesh under tg (position/normal/uv only) into one mesh per material on g: dozens of pieces, few draw calls */
+function bakeInto(tg, g) {
+  g.updateMatrixWorld(true); tg.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), bins = new Map(), keep = [];
+  tg.traverse(o => {
+    if (!o.isMesh) return;
+    const at = Object.keys(o.geometry.attributes).sort().join();
+    if (at !== 'normal,position,uv' || Array.isArray(o.material)) { keep.push(o); return; }
+    const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+    (bins.get(o.material) || bins.set(o.material, []).get(o.material)).push(geo);
+  });
+  for (const [m, list] of bins) { const mesh = new THREE.Mesh(mergeGeometries(list), m); mesh.castShadow = mesh.receiveShadow = true; g.add(mesh); }
+  for (const o of keep) { const p = o.matrixWorld.clone(); g.add(o); o.matrix.multiplyMatrices(inv, p); o.matrix.decompose(o.position, o.quaternion, o.scale); }
+  tg.parent && tg.parent.remove(tg);
+}
+function bench(x, z, ry, g, len = 2.2, mat = IM.fabric) {                /* padded bench: walnut frame, black steel sled legs */
+  const b = new THREE.Group(); b.position.set(x, 0, z); b.rotation.y = ry; g.add(b);
+  rbox(len, .13, .52, .05, mat, 0, .47, 0, b); rbox(len + .04, .05, .5, .02, IM.walnut, 0, .385, 0, b);
+  for (const a of [-1, 1]) { box(.045, .36, .045, IM.black, a * (len / 2 - .14), .18, .19, b); box(.045, .36, .045, IM.black, a * (len / 2 - .14), .18, -.19, b); box(.045, .045, .42, IM.black, a * (len / 2 - .14), .02, 0, b); }
+  return b;
+}
+function armchair(x, z, ry, g, mat) {
+  const c = new THREE.Group(); c.position.set(x, 0, z); c.rotation.y = ry; g.add(c);
+  rbox(.84, .2, .82, .07, mat, 0, .33, 0, c); rbox(.62, .14, .66, .06, mat, 0, .48, .05, c); rbox(.84, .56, .2, .08, mat, 0, .64, -.31, c);
+  for (const a of [-1, 1]) { rbox(.17, .4, .82, .07, mat, a * .335, .52, 0, c); for (const b2 of [-1, 1]) cyl(.022, .016, .2, IM.gold, 8, c).position.set(a * .34, .1, b2 * .32); }
+  return c;
+}
+function coffeeTable(x, z, g, r = .55, h = .42, top = IM.marble) {
+  const t = new THREE.Group(); t.position.set(x, 0, z); g.add(t);
+  cyl(r, r, .04, top, 32, t).position.y = h; cyl(.06, .08, h - .03, IM.gold, 12, t).position.y = (h - .03) / 2; cyl(r * .55, r * .6, .03, IM.black, 24, t).position.y = .015;
+  return t;
+}
+function floorLamp(x, z, g) {
+  const l = new THREE.Group(); l.position.set(x, 0, z); g.add(l);
+  cyl(.18, .2, .03, IM.black, 20, l).position.y = .015; cyl(.014, .014, 1.55, IM.brushed, 8, l).position.y = .8;
+  const sh = SH(new THREE.Mesh(new THREE.CylinderGeometry(.2, .27, .34, 24, 1, true), FURN.shade)); sh.position.y = 1.62; sh.castShadow = false; l.add(sh);
+  return l;
+}
+function rug(x, z, w, d, g, m, ry = 0) { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m); o.rotation.set(-Math.PI / 2, 0, ry); o.position.set(x, .018, z); o.receiveShadow = true; g.add(o); return o; }
+function pendant(x, z, cy, g, drop = 1.1) {
+  const p = new THREE.Group(); p.position.set(x, 0, z); g.add(p);
+  cyl(.006, .006, drop, IM.black, 6, p).position.y = cy - drop / 2;
+  const sh = cyl(.05, .26, .22, IM.brushed, 24, p); sh.position.y = cy - drop - .1; sh.castShadow = false;
+  const d = cyl(.24, .24, .01, FURN.glow, 24, p); d.position.y = cy - drop - .215; d.castShadow = false;
+  return p;
+}
+function barStool(x, z, g) { const s = new THREE.Group(); s.position.set(x, 0, z); g.add(s); cyl(.19, .17, .07, IM.leather, 20, s).position.y = .76; cyl(.025, .025, .72, IM.steel, 8, s).position.y = .38; cyl(.2, .2, .015, IM.steel, 20, s).position.y = .01; const ring = new THREE.Mesh(new THREE.TorusGeometry(.15, .01, 6, 24), IM.steel); ring.rotation.x = Math.PI / 2; ring.position.y = .3; s.add(ring); return s; }
+function artFrame(x, y, z, ry, g, m, w = 2.1, h = 1.3) {
+  const f = new THREE.Group(); f.position.set(x, y, z); f.rotation.y = ry; g.add(f);
+  box(w + .1, h + .1, .05, IM.black, 0, 0, -.025, f); const c = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); c.position.z = .003; f.add(c);
+  return f;
+}
+/* fills a floor with places to sit and live-in details, around whatever the floor already holds:
+   lounges either side of the lift lobby, padded benches along the side windows, a café counter and a meeting pod
+   behind the lifts, art on the lift core, pendants over the seating. kind = the floor's section id. */
+function furnish(room, kind, a, cy, zF) {
+  const F = furnMats(), g = room.g, tg = new THREE.Group(); g.add(tg);
+  const r = rng(room.f * 31 + 7), cu = () => pick(F.cushion, r), C = 4.7;
+  const benchMax = kind === 'studio' || kind === 'lucky' || kind === 'venky' ? 6.4 : a - 4.6;
+  /* 1. lounges left and right, in front of the lift core so they are in view as you step out
+     (not where a floor already has its own sofas, the founder's sofa or the studio's tower model) */
+  const lz = kind.startsWith('svc') ? 6.6 : 7.4, ownSofas = kind === 'lobby' || kind === 'about' || kind === 'offers';
+  for (const sd of [-1, 1]) {
+    const lx = sd * (a - 4.6), m = cu();
+    if (ownSofas || (sd < 0 && (kind === 'lucky' || kind === 'venky' || kind === 'studio'))) continue;
+    rug(lx, lz, 4.6, 3.6, g, pick(F.rugs, r));
+    sofa(lx + sd * 1.55, lz, -sd * Math.PI / 2, 2.4, m, tg);
+    armchair(lx - sd * 1.25, lz - 1.05, sd * Math.PI * .3 + (sd < 0 ? 0 : 0), tg, cu()).rotation.y = sd * Math.PI / 2 + sd * .5;
+    armchair(lx - sd * 1.25, lz + 1.05, 0, tg, cu()).rotation.y = sd * Math.PI / 2 - sd * .5;
+    coffeeTable(lx, lz, tg);
+    floorLamp(lx + sd * 1.6, lz + 1.6, tg); plant(lx + sd * 1.6, lz - 1.75, g, 1.1, room.f + sd * 3);
+    pendant(lx, lz, cy, tg, Math.min(1.2, cy - 2.3));
+  }
+  /* 2. benches along both side windows, facing into the room, with a small plant between pairs */
+  for (const sd of [-1, 1]) {
+    let k = 0;
+    for (let z = -a + 4.2; z <= benchMax; z += 3.4) {
+      if (!ownSofas && Math.abs(z - lz) < 2.9) continue;                /* the lounge sits here */
+      if (k++ % 3 === 2) { plant(sd * (a - 1.3), z, g, .9, room.f * 5 + k); continue; }
+      bench(sd * (a - 1.25), z, sd * Math.PI / 2, tg, 2.2, cu());
+    }
+  }
+  /* 3. behind the lifts: a café counter with stools on one side, a meeting pod on the other */
+  if (kind !== 'lobby') {
+    const zc = -C - 3.2;
+    const cafe = new THREE.Group(); cafe.position.set(-a * .5, 0, zc); tg.add(cafe);
+    rbox(3.4, 1.0, .7, .03, IM.walnut, 0, .5, 0, cafe); rbox(3.6, .05, .85, .02, IM.marble, 0, 1.03, 0, cafe);
+    box(.42, .48, .36, IM.black, -1.1, 1.3, -.08, cafe); box(.3, .06, .2, IM.steel, -1.1, 1.08, .06, cafe);       /* coffee machine */
+    for (let i = 0; i < 4; i++) barStool(-1.2 + i * .8, .75, cafe);
+    for (let i = 0; i < 3; i++) cyl(.045, .04, .1, IM.cream, 12, cafe).position.set(.3 + i * .18, 1.1, -.12);
+    const pod = new THREE.Group(); pod.position.set(a * .5, 0, zc); tg.add(pod);
+    coffeeTable(0, 0, pod, .75, .74, IM.oak);
+    for (let i = 0; i < 4; i++) { const an = i * Math.PI / 2 + Math.PI / 4; officeChair(Math.sin(an) * 1.15, Math.cos(an) * 1.15, an + Math.PI, pod, IM.leather); }
+    rug(a * .5, zc, 3.6, 3.6, g, pick(F.rugs, r)); pendant(a * .5, zc, cy, tg, Math.min(1.1, cy - 2.4));
+    for (let i = 0; i < 3; i++) pendant(-a * .5 - 1 + i, zc, cy, tg, Math.min(.9, cy - 2.6));
+  }
+  /* app floors: two benches angled towards the big screens, for a demo audience */
+  if (kind.startsWith('app-')) for (const sd of [-1, 1]) bench(sd * 4.9, zF - 4.4, sd * .5, tg, 2.4, cu());
+  /* 4. art on the outer faces of the lift core */
+  for (const sd of [-1, 1]) artFrame(sd * (C + .17), 1.75, 0, sd * Math.PI / 2, tg, pick(F.arts, r), 2.4, 1.5);
+  bakeInto(tg, g);
 }
 /* parked cars for the basement (body colours like the drive world's) */
 function parkedCar(hex, kind, x, z, ry, g) {
@@ -2686,8 +2829,8 @@ const codeTex = (seed, design) => ctex(512, (g, w, h) => {
 function buildRoom(f, s) {
   const I = interiorMats();
   const g = new THREE.Group(); g.position.y = floorY(f); scene.add(g);
-  const a = roomHalf(f), H = ceilY(f) - floorY(f), cy = f === -1 ? H : H - .42;
-  const room = { g, f, s, stand: { z: 5.9, yaw: 0, pitch: -.05 }, lightAt: [[-a * .45, cy - 1.1, a * .5], [a * .45, cy - 1.1, a * .5], [0, cy - 1.1, a - 4]] };
+  const a = roomHalf(f), H = ceilY(f) - floorY(f), cy = f === -1 ? H : H - .42, C0 = 4.7;
+  const room = { g, f, s, stand: { z: 5.9, yaw: 0, pitch: -.05 }, lightAt: [[-a * .45, cy - .25, a * .45], [a * .45, cy - .25, a * .45], [0, cy - .25, C0 + 3.3]] };   /* none right in front of the screens */
   const kind = f === -1 ? 'park' : s.id;
   /* floor + ceiling with LED lines */
   const fm = f === -1 ? I.garage : kind === 'lobby' || kind === 'about' || kind === 'lucky' || kind === 'venky' || kind === 'offers' ? I.marble : kind === 'talk' || kind === 'process' ? I.carpet : I.oak;
@@ -2784,11 +2927,20 @@ function buildRoom(f, s) {
     if (app) {
       const scr = feature(appScreen(app, null), 5.4, 3.38);
       loadImg('models/hospital/screens/' + app.id + '-d.webp').then(img => { if (IN.room !== room || !img) return; const t = appScreen(app, img); scr.children[1].material.map = t; scr.children[1].material.emissiveMap = t; scr.children[1].material.needsUpdate = true; });
-      /* a phone on a gold stand showing the phone version */
-      const ph = new THREE.Group(); ph.position.set(2.2, 0, zF - 2.2); ph.rotation.y = Math.PI - .35; g.add(ph);
-      cyl(.25, .3, 1.0, I.cream, 24, ph).position.y = .5; cyl(.012, .012, .25, I.gold, 8, ph).position.y = 1.12;
-      const phone = rbox(.36, .74, .03, .05, I.black, 0, 1.55, 0, ph); phone.rotation.x = -.15;
-      loadImg('models/hospital/screens/' + app.id + '-m.webp').then(img => { if (IN.room !== room || !img) return; const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; const m = new THREE.Mesh(new THREE.PlaneGeometry(.33, .7), std({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: .85 }, .2)); m.position.set(0, 1.55, -.02); m.rotation.set(.15, Math.PI, 0); ph.add(m); });
+      /* beside it, a giant phone standing upright (portrait), showing the phone version of the app */
+      const pH = Math.min(3.5, cy - .75), pW = pH * .49, px = 4.4 + pW / 2;     /* clear of the structural column at x 3.7 */
+      const ph = new THREE.Group(); ph.position.set(px, .3 + pH / 2 + .1, zF + .05); ph.rotation.y = Math.PI; g.add(ph);
+      rbox(pW + .16, pH + .2, .14, .2, I.black, 0, 0, -.08, ph);                                  /* body, rounded like a phone */
+      rbox(pW * .3, .05, .02, .02, I.screen, 0, pH / 2 - .02, .0, ph);                            /* earpiece notch */
+      box(.5, .3, .5, I.slat, 0, -pH / 2 - .25, -.25, ph);                                        /* plinth */
+      loadImg('models/hospital/screens/' + app.id + '-m.webp').then(img => {
+        if (IN.room !== room || !img) return;
+        const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; t.needsUpdate = true;
+        /* fit the screenshot inside the screen without stretching */
+        const k = Math.min(pW / img.width, (pH - .14) / img.height), w2 = img.width * k, h2 = img.height * k;
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w2, h2), std({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: .85, roughness: .92 }, .05));
+        m.position.set(0, -.02, .002); ph.add(m);
+      });
       for (const x of [-1.2, -.4]) { const st = new THREE.Group(); st.position.set(x, 0, zF - 2); g.add(st); cyl(.2, .2, .06, I.leather, 20, st).position.y = .74; cyl(.025, .025, .72, I.steel, 8, st).position.y = .37; cyl(.22, .22, .02, I.steel, 20, st).position.y = .01; }
       personIn(room, s.floors[0] % 2 ? 'techf' : 'techm', ['idle', 'look1', 'textstand'], -2.6, 0, zF - 1.6, Math.PI * .85);
     } else {
@@ -2805,6 +2957,7 @@ function buildRoom(f, s) {
     }
     for (const a2 of [-1, 1]) { plant(a2 * (a - 1.5), a - 1.5, g, 1.4, a2 * 5 + f); plant(a2 * (a - 1.5), -a + 1.5, g, 1.2, a2 * 7 + f); }
   }
+  if (f !== -1) furnish(room, kind, a, cy, zF);
   return room;
 }
 function freeRoom(room) {
@@ -2882,30 +3035,49 @@ function insideCard(s) {
   ui.cName.textContent = s.name; ui.cSub.textContent = s.sub; ui.cText.textContent = s.text;
   let acts = '';
   const app = s.id.startsWith('app-') ? C_APPS.find(x => 'app-' + x.id === s.id) : null;
-  if (app) acts += `<button class="btn" type="button" data-act="demo">▶ Open the live demo</button>`;
+  if (app) acts += `<button class="btn" type="button" data-act="demo">▶ Open the live demo</button>` + (document.fullscreenEnabled || document.webkitFullscreenEnabled ? `<button class="chip" type="button" data-act="full">⛶ Full screen</button>` : '');
   if (s.id === 'talk') acts += `<a class="btn" href="https://wa.me/917418566607" target="_blank" rel="noopener">WhatsApp us</a><a class="chip" href="mailto:devocrat.tjf@gmail.com">Email</a>`;
   if (s.id === 'about') acts += [19, 20].map(f => `<button class="chip" type="button" data-f="${f}">${SEC_OF.get(f).name} · ${floorTag(f)} ▲</button>`).join('');
   acts += `<button class="chip" type="button" data-act="out">↩ Back to the building</button>`;
   ui.cActs.innerHTML = acts;
   ui.cActs.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => goInside(SEC_OF.get(+b.dataset.f))));
   const d = ui.cActs.querySelector('[data-act="demo"]'); if (d) d.addEventListener('click', () => openDemo(app));
+  /* the live demo straight in full screen (same click, so the browser allows it) */
+  const fs = ui.cActs.querySelector('[data-act="full"]');
+  if (fs) fs.addEventListener('click', () => { openDemo(app); (demoEl.requestFullscreen ? demoEl.requestFullscreen() : Promise.resolve(demoEl.webkitRequestFullscreen && demoEl.webkitRequestFullscreen())).catch(() => {}); });
   ui.cActs.querySelector('[data-act="out"]').addEventListener('click', closeInside);
 }
 /* live demo of an app, in a full-screen viewer over the tower.
    The frame is swapped, never re-pointed (window.dvcFrame), so the Back button closes the viewer instead of stepping inside it. */
 const demoEl = document.getElementById('demo');
 let dFrame = document.getElementById('dFrame');
-const setDemoFrame = url => { if (window.dvcFrame) dFrame = window.dvcFrame(dFrame, url ? { src: url } : null); else dFrame.src = url || 'about:blank'; };
+let dFrameM = document.getElementById('dFrameM');
+const swapFrame = (f, url) => { if (window.dvcFrame) return window.dvcFrame(f, url ? { src: url } : null); f.src = url || 'about:blank'; return f; };
+const setDemoFrame = url => { dFrame = swapFrame(dFrame, url); };
 function openDemo(app) {
-  const phone = innerWidth <= 760, path = phone && app.mobilePath ? app.mobilePath : app.path || app.id + '.html';
-  const url = 'apps/' + path;
+  const phone = innerWidth <= 760, desk = app.path || app.id + '.html', mob = app.mobilePath || desk;
+  const url = 'apps/' + (phone ? mob : desk);
   document.getElementById('dName').textContent = app.name; document.getElementById('dNew').href = url;
-  setDemoFrame(url); demoEl.hidden = false;
+  setDemoFrame(url);
+  /* the phone version beside the computer one (wide screens only: on a phone the main view already is the phone version) */
+  const side = innerWidth > 980;
+  demoEl.classList.toggle('nophone', !side);
+  dFrameM = swapFrame(dFrameM, side ? 'apps/' + mob : null);
+  demoEl.hidden = false;
   NAV.open('tdemo', rawCloseDemo, NH('demo-' + app.id));
 }
-function rawCloseDemo() { demoEl.hidden = true; setDemoFrame(null); }
+function rawCloseDemo() { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); demoEl.hidden = true; setDemoFrame(null); dFrameM = swapFrame(dFrameM, null); }
 function closeDemo() { if (demoEl.hidden) return; rawCloseDemo(); NAV.closed('tdemo'); }
 document.getElementById('dX').addEventListener('click', closeDemo);
+/* Full screen: the demo viewer fills the whole screen (Esc or the button again to leave) */
+const dFull = document.getElementById('dFull');
+if (!(document.fullscreenEnabled || document.webkitFullscreenEnabled)) dFull.hidden = true;   /* iPhone, or a frame without permission */
+dFull.addEventListener('click', () => {
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  else if (demoEl.requestFullscreen) demoEl.requestFullscreen().catch(() => {});
+  else if (demoEl.webkitRequestFullscreen) demoEl.webkitRequestFullscreen();
+});
+addEventListener('fullscreenchange', () => { const on = document.fullscreenElement === demoEl; dFull.setAttribute('aria-pressed', on); dFull.querySelector('.t').textContent = on ? 'Exit full screen' : 'Full screen'; });
 
 /* every frame while inside */
 function insideTick(dt) {
@@ -2915,7 +3087,7 @@ function insideTick(dt) {
   const car = CAR; car.g.position.y = IN.carY;
   car.doors.forEach((d, i) => d.position.x = (i ? 1 : -1) * (.36 + .7 * IN.door));
   if (IN.room) IN.room.doors.forEach((d, i) => d.position.x = (i ? 1 : -1) * (.36 + .7 * IN.door));
-  car.cl.intensity = 1.2;
+  car.cl.intensity = 1.5;
   /* indoors: gentler exposure and glow than the night exterior */
   renderer.toneMappingExposure = .72;
   if (bloom) { bloom.strength = .1; bloom.threshold = .96; }

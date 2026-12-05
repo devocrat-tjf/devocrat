@@ -654,7 +654,7 @@ const appMeta=[
   {
     "id": "crmcrat",
     "name": "CRMcrat",
-    "kind": "CRM for small business",
+    "kind": "CRM for small to large businesses",
     "icon": "🤝",
     "desc": "Customers, deals pipeline, follow-ups and GST bills",
     "path": "crmcrat/index.html"
@@ -671,7 +671,7 @@ const APP_BLURB={
   "hospital": "Reception, doctors, nurses, lab, X-ray, pharmacy and patient app.",
   "salonpro": "Reception desk, bookings, billing, stylists, attendance and payroll.",
   "restaurant": "Guests order from the table QR (phone); staff see it live (desktop).",
-  "crmcrat": "Customers, deals pipeline, follow-ups and GST bills for two partners."
+  "crmcrat": "Customers, deals pipeline, follow-ups and GST bills, from a two-person shop to a large sales team."
 };
 
 // Hospital world: the "How we work" steps (sticky list on the left, details on the right).
