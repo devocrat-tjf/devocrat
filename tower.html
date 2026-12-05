@@ -297,8 +297,16 @@ function ctex(size, draw, { srgb = true, rx = 1, ry = 1, h = size } = {}) {
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
-/* soft round glow sprite (stars, lamp halos, floodlight lenses) */
-const GLOW_T = (() => { const t = ctex(128, (g, s) => { g.clearRect(0, 0, s, s); const gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.18, 'rgba(255,255,255,.75)'); gr.addColorStop(.45, 'rgba(255,255,255,.16)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, s, s); }, { srgb: false }); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t; })();
+/* glare of a small bright light (lamp bulbs, beacons, floodlight lenses): a hot core that falls off steeply,
+   with a faint tail that fades out to nothing, the way a camera sees a bulb (no visible ring or disc edge) */
+const GLOW_T = (() => { const t = ctex(128, (g, s) => {
+  const im = g.createImageData(s, s);
+  for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
+    const r = Math.hypot(x + .5 - s / 2, y + .5 - s / 2) / (s / 2), i = (y * s + x) * 4;
+    const a = r >= 1 ? 0 : Math.min(1, (Math.exp(-r * r * 70) + .2 * Math.exp(-r * 8)) * (1 - r * r) * (1 - r * r));
+    im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = Math.round(a * 255);
+  }
+  g.putImageData(im, 0, 0); }, { srgb: false }); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t; })();
 /* draws a dot, repeated across the edges so the texture tiles without seams */
 function dotW(g, s, h, x, y, r) {
   for (const ox of [0, -s, s]) for (const oy of [0, -h, h]) {
@@ -1606,22 +1614,42 @@ const land = (() => {
   const poolMesh = new THREE.Mesh(mergeGeometries(pools), poolM); G.add(poolMesh);
   /* round glow around each lamp globe (screen-facing points with a soft round sprite) */
   const haloG = new THREE.BufferGeometry(); haloG.setAttribute('position', new THREE.Float32BufferAttribute(lampSpots.flatMap(([x, z]) => [x, 5.06, z]), 3));
-  const haloM = new THREE.PointsMaterial({ map: GLOW_T, color: 0xffd9a0, size: 3.2, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  const haloM = new THREE.PointsMaterial({ map: GLOW_T, color: 0xffd9a0, size: 1.5, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
   const halos = new THREE.Points(haloG, haloM); G.add(halos);
   G.visible = false;
   return { G, items, pavClip, headM, poolM, haloM, ramp, rw };
 })();
 /* stars */
 const stars = (() => {
-  /* round, soft stars in three brightness classes (one draw call: size comes from a per-star attribute) */
-  const r = rng(61), n = 1400, p = new Float32Array(n * 3), sz = new Float32Array(n);
-  for (let i = 0; i < n; i++) { const a = r() * Math.PI * 2, e = Math.asin(rr(.05, 1, r)); p[i * 3] = Math.cos(a) * Math.cos(e) * 3800; p[i * 3 + 1] = Math.sin(e) * 3800; p[i * 3 + 2] = Math.sin(a) * Math.cos(e) * 3800; const q = r(); sz[i] = q < .04 ? rr(5.5, 7.5, r) : q < .25 ? rr(3.6, 5, r) : rr(2.4, 3.4, r); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('aS', new THREE.BufferAttribute(sz, 1));
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { map: { value: GLOW_T }, uO: { value: 0 }, uPR: { value: renderer.getPixelRatio() } },
-    vertexShader: 'attribute float aS;uniform float uPR;varying float vB;void main(){vB=aS/7.5;gl_PointSize=aS*uPR;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: 'uniform sampler2D map;uniform float uO;varying float vB;void main(){float a=texture2D(map,gl_PointCoord).a;gl_FragColor=vec4(vec3(.92,.95,1.)*(.55+.6*vB),a*uO);}' });
+  /* a real night sky: thousands of stars, nearly all faint pin-points and only a few bright ones (brightness follows a steep
+     power law, like star magnitudes); real star colours (blue-white, white, yellow, orange); a gentle twinkle; stars fade
+     out low in the sky, where city glow and haze hide them; a faint Milky Way band adds more, fainter stars */
+  const r = rng(61), n = LITE ? 2200 : 4200, p = new Float32Array(n * 3), sz = new Float32Array(n), br = new Float32Array(n), col = new Float32Array(n * 3), tw = new Float32Array(n);
+  const band = new THREE.Vector3(.35, .5, .79).normalize(), v = new THREE.Vector3();
+  const TEMP = [[.74, .83, 1], [.86, .91, 1], [1, 1, 1], [1, .96, .86], [1, .88, .72], [1, .76, .58]];
+  for (let i = 0; i < n; i++) {
+    const milky = i < n * .3;
+    do {
+      const a = r() * Math.PI * 2, el = Math.asin(rr(.02, 1, r)); v.set(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el));
+    } while (milky && Math.abs(v.dot(band)) > .09 * (.4 + r()));          /* Milky Way stars crowd into a band across the sky */
+    p.set([v.x * 3800, v.y * 3800, v.z * 3800], i * 3);
+    const mag = Math.pow(r(), milky ? 5 : 3.4);                          /* 0 = faint, 1 = brightest */
+    br[i] = .16 + 1.05 * mag; sz[i] = 1.1 + 2.7 * mag;
+    const t = TEMP[Math.min(5, (Math.pow(r(), 1.3) * 6) | 0)]; col.set(t, i * 3); tw[i] = r();
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  g.setAttribute('aS', new THREE.BufferAttribute(sz, 1)); g.setAttribute('aB', new THREE.BufferAttribute(br, 1)); g.setAttribute('aC', new THREE.BufferAttribute(col, 3)); g.setAttribute('aT', new THREE.BufferAttribute(tw, 1));
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uO: { value: 0 }, uT: { value: 0 }, uPR: { value: renderer.getPixelRatio() } },
+    vertexShader: `attribute float aS; attribute float aB; attribute vec3 aC; attribute float aT; uniform float uPR; uniform float uT; varying vec3 vC; varying float vA;
+      void main() {
+        float h = position.y / 3800.0;
+        float twk = 1.0 - .28 * ( .5 + .5 * sin( uT * ( 1.3 + aT * 2.9 ) + aT * 61.0 ) ) * ( 1.0 - smoothstep( .1, .6, h ) * .6 );
+        vC = aC; vA = aB * twk * smoothstep( .02, .3, h );
+        gl_PointSize = max( 1.0, aS * uPR ); gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }`,
+    fragmentShader: `uniform float uO; varying vec3 vC; varying float vA;
+      void main() { vec2 d = gl_PointCoord - .5; float a = exp( -dot( d, d ) * 26.0 ); gl_FragColor = vec4( vC, a * vA * uO ); }` });
   const s = new THREE.Points(g, m); s.frustumCulled = false; scene.add(s);
-  return { s, m: { set opacity(v) { m.uniforms.uO.value = v; } } };
+  return { s, m: { set opacity(v) { m.uniforms.uO.value = v; }, set time(v) { m.uniforms.uT.value = v; } } };
 })();
 /* night glow (desktop only) */
 let composer = null, bloom = null;
@@ -1706,9 +1734,31 @@ const NL = (() => {
 const FACADE_RE = /^(apartment_complex|london_building|building|building\.001|rocky_building|generic_bricks|bricks|bricks\.001|black_build|trimsheet)$/i;
 /* lit windows for those walls: a texel that looks like glass (dark, not reddish) on a wall (not a roof) glows,
    and each window-sized cell of the city is on or off at random, like real homes and offices at night */
+/* average brightness (linear) of a texture, from a 16×16 copy: lets a paint colour keep the wall's own light and dark detail */
+function texAvgL(tex) {
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); g.drawImage(tex.image, 0, 0, 16, 16);
+    const d = g.getImageData(0, 0, 16, 16).data, L = v => Math.pow(v / 255, 2.2); let s = 0;
+    for (let i = 0; i < d.length; i += 4) s += .2126 * L(d[i]) + .7152 * L(d[i + 1]) + .0722 * L(d[i + 2]);
+    return Math.max(.03, s / 256);
+  } catch (_) { return .2; }
+}
+/* also repaints each building: its instance colour is a paint colour (white = keep the original look); walls take the paint,
+   keeping the brick, stone and window detail of the picture; dark glass and roofs are left as they are */
 function litWindows(m) {
   m.userData.lit = true; m.emissive = new THREE.Color(1, .78, .5);
+  const avgL = texAvgL(m.map);
   m.onBeforeCompile = sh => {
+    sh.uniforms.uAvgL = { value: avgL };
+    sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `
+      #ifdef USE_COLOR
+      { vec3 paint = vColor.rgb;
+        float isP = step( .002, abs( paint.r - 1.0 ) + abs( paint.g - 1.0 ) + abs( paint.b - 1.0 ) );
+        float pl = dot( diffuseColor.rgb, vec3( .2126, .7152, .0722 ) );
+        vec3 painted = paint * clamp( pl / uAvgL, 0.0, 1.7 ) * .8;
+        float k = isP * .68 * smoothstep( uAvgL * .3, uAvgL * .65, pl ) * ( 1.0 - smoothstep( .55, .8, vUp ) );
+        diffuseColor.rgb = mix( diffuseColor.rgb, painted, k ); }
+      #endif`).replace('#include <common>', '#include <common>\nuniform float uAvgL;');
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying float vUp;')
       .replace('#include <project_vertex>', `#include <project_vertex>
       { mat4 wm = modelMatrix;
@@ -1731,7 +1781,7 @@ function litWindows(m) {
 }
 const SKYLINE = (() => {
   const G = new THREE.Group(); scene.add(G);
-  const mats = [], beacons = [], lamps = [];
+  const mats = [], beacons = [], lamps = [], LSTEP = LITE ? 40 : 30;     /* LSTEP: metres between street lamps on one kerb */
   /* streets: asphalt strips (crossing ones a hair higher, so they never fight), out to the city's edge */
   {
     const L = CITY.RMAX * 2 + 120, near = v => Math.abs(v) < CITY.RMAX + 60;
@@ -1740,13 +1790,15 @@ const SKYLINE = (() => {
     const ns = CITY.xs.filter(near).map(x => at(strip(), x, .03, 0));
     const ew = CITY.zs.filter(z => z !== 53 && near(z)).map(z => at(strip().rotateY(Math.PI / 2), 0, .036, z));
     for (const gs of [ns, ew]) if (gs.length) { const m = new THREE.Mesh(mergeGeometries(gs), M.asphalt); m.receiveShadow = true; G.add(m); }
-    /* street lights after dark: a warm glow every 24 m along both kerbs (not across junctions, not next to the tower) */
-    const off = CITY.ST / 2 - 1.2, lim = CITY.RMAX + 30, cross = (v, list) => list.some(c => Math.abs(v - c) < CITY.ST / 2 + 2);
-    for (const x of CITY.xs.filter(near)) for (let z = -lim; z <= lim; z += 24) for (const sd of [-1, 1]) {
-      const px = x + sd * off; if (Math.hypot(px, z) > lim || Math.hypot(px, z) < 75 || cross(z, CITY.zs)) continue; lamps.push(px, 7, z);
+    /* street lamps: on the pavement at both kerbs, staggered, every 30 m (40 m on phones), not across junctions, not next to
+       the tower; each arm reaches over the road (ry turns the lamp's +x towards the road) */
+    const off = CITY.ST / 2 + .4, lim = CITY.RMAX + 30, step = LSTEP, cross = (v, list) => list.some(c => Math.abs(v - c) < CITY.ST / 2 + 3);
+    const ok = (px, pz) => { const R = Math.hypot(px, pz); return R <= lim && R >= 75; };
+    for (const x of CITY.xs.filter(near)) for (const sd of [-1, 1]) for (let z = -lim + (sd > 0 ? step / 2 : 0); z <= lim; z += step) {
+      const px = x + sd * off; if (ok(px, z) && !cross(z, CITY.zs)) lamps.push({ x: px, z, ry: sd > 0 ? Math.PI : 0 });
     }
-    for (const z of CITY.zs.filter(z => z !== 53 && near(z))) for (let x = -lim + 12; x <= lim; x += 24) for (const sd of [-1, 1]) {
-      const pz = z + sd * off; if (Math.hypot(x, pz) > lim || Math.hypot(x, pz) < 75 || cross(x, CITY.xs)) continue; lamps.push(x, 7, pz);
+    for (const z of CITY.zs.filter(z => z !== 53 && near(z))) for (const sd of [-1, 1]) for (let x = -lim + (sd > 0 ? step / 2 : 0); x <= lim; x += step) {
+      const pz = z + sd * off; if (ok(x, pz) && !cross(x, CITY.xs)) lamps.push({ x, z: pz, ry: sd > 0 ? Math.PI / 2 : -Math.PI / 2 });
     }
   }
   /* blocks: raised paving with a kerb (built blocks), lawns (parks); paving UVs in world metres */
@@ -1772,6 +1824,19 @@ const SKYLINE = (() => {
   const FAR = LITE ? 140 : 220;
   /* each model's buildings are split into SECT pie slices around the tower, so the slices behind the camera are skipped */
   const SECT = LITE ? 3 : 6, sectOf = it => Math.floor((Math.atan2(it.z, it.x) + Math.PI) / (2 * Math.PI) * SECT) % SECT;
+  /* every building its own colour: old brick and stone ones are painted in heritage colours, modern ones in modern finishes
+     (about a third keep their original look); glass towers get blue, green, bronze or grey glass */
+  {
+    const r9 = rng(123), pick = l => l[(r9() * l.length) | 0];
+    const OLD = [null, null, null, [1, .87, .66], [.94, .93, .88], [.86, .56, .44], [1, .88, .58], [.9, .78, .6], [.68, .7, .74], [.58, .42, .34], [.76, .84, .7], [.76, .84, .92], [.8, .74, .66]];
+    const NEW = [null, null, [.96, .95, .92], [.94, .85, .7], [.7, .74, .79], [.42, .44, .48], [.88, .79, .63], [.78, .83, .9]];
+    const GLASS = [[1, 1, 1], [.7, .86, 1], [.76, 1, .88], [1, .86, .7], [.78, .78, .8], [.64, .76, .86]];
+    for (const it of CITY.items) {
+      const p = pick(/brick|chicago|nyc|london/.test(it.t) ? OLD : NEW);
+      it.paint = p ? new THREE.Color(p[0], p[1], p[2]) : new THREE.Color(1, 1, 1);
+      const gq = pick(GLASS); it.glassT = new THREE.Color(gq[0], gq[1], gq[2]);
+    }
+  }
   const byType = {};
   for (const it of CITY.items) { const key = it.t + (it.R > FAR ? '_lo' : ''); (byType[key] || (byType[key] = [])).push(it); }
   const pm = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), mm = new THREE.Matrix4();
@@ -1796,10 +1861,11 @@ const SKYLINE = (() => {
         } else if (m.map && FACADE_RE.test(m.name) && !m.userData.lit) {
           litWindows(m); m.userData.glow = 1.6; m.emissiveIntensity = 0; mats.push(m);
         }
+        const tintK = m.userData.lit ? 'paint' : /glass/i.test(m.name) && !/lobby/i.test(m.name) ? 'glassT' : null;
         for (const list of slices) {
           if (!list.length) continue;
           const im = new THREE.InstancedMesh(o.geometry, m, list.length);
-          list.forEach((it, i) => { pm.compose(ps.set(it.x, .22, it.z), q.setFromEuler(e.set(0, it.ry, 0)), sc.set(T0.s, T0.s * it.k, T0.s)); im.setMatrixAt(i, mm.multiplyMatrices(pm, o.matrixWorld)); });
+          list.forEach((it, i) => { pm.compose(ps.set(it.x, .22, it.z), q.setFromEuler(e.set(0, it.ry, 0)), sc.set(T0.s, T0.s * it.k, T0.s)); im.setMatrixAt(i, mm.multiplyMatrices(pm, o.matrixWorld)); if (tintK) im.setColorAt(i, it[tintK]); });
           im.computeBoundingSphere(); im.userData.city = key;
           im.castShadow = !lo && T0.h * T0.s < 16; im.receiveShadow = true;
           G.add(im);
@@ -1811,10 +1877,42 @@ const SKYLINE = (() => {
   const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(beacons, 3));
   const beaconM = new THREE.PointsMaterial({ map: GLOW_T, color: 0xff3a24, size: 3.2, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
   G.add(new THREE.Points(bg, beaconM));
-  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lamps, 3));
-  const lampM = new THREE.PointsMaterial({ map: GLOW_T, color: 0xffb860, size: 5.6, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
-  const lampP = new THREE.Points(lg, lampM); lampP.frustumCulled = false; G.add(lampP);
-  return { G, mats, beaconM, lampM };
+  /* the street lamps themselves: tapered steel pole on a base, an arm with a brace, a flat lamp head whose underside (the lens)
+     glows after dark; under each head a soft oval pool of warm light on the road, and a small glare at the lens */
+  const HX = 2.3, HY = 7.78;                                          /* the lens, in the lamp's own space */
+  const lampGeo = mergeGeometries([
+    new THREE.CylinderGeometry(.075, .12, 8, 8).translate(0, 4, 0),
+    new THREE.CylinderGeometry(.19, .22, .55, 8).translate(0, .27, 0),
+    new THREE.CylinderGeometry(.045, .05, 2.4, 6).rotateZ(Math.PI / 2).translate(1.15, 7.9, 0),
+    new THREE.CylinderGeometry(.028, .028, 1.25, 6).rotateZ(Math.PI / 2 + .62).translate(.5, 7.5, 0),
+    new THREE.BoxGeometry(.78, .15, .32).translate(HX, HY + .1, 0)].map(ni));
+  const lensGeo = new THREE.BoxGeometry(.64, .03, .24).translate(HX, HY, 0);
+  const poolT = ctex(128, (g, s) => {
+    const im = g.createImageData(s, s);
+    for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
+      const r = Math.hypot(x + .5 - s / 2, y + .5 - s / 2) / (s / 2), i = (y * s + x) * 4;
+      const a = r >= 1 ? 0 : Math.exp(-r * r * 4.5) * (1 - r * r) * (1 - r * r);          /* brightest under the lamp, no edge */
+      im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = Math.round(a * 255);
+    }
+    g.putImageData(im, 0, 0); }, { srgb: false });
+  poolT.wrapS = poolT.wrapT = THREE.ClampToEdgeWrapping;
+  /* long along the street, so neighbouring pools overlap into one evenly lit road, the way real street lighting reads */
+  const poolGeo = new THREE.PlaneGeometry(17, 2.1 * LSTEP).rotateX(-Math.PI / 2).translate(HX - .6, .24, 0);
+  const lampMetalM = std({ color: 0x2b2e33, roughness: .5, metalness: .6 }, .5);
+  const lampHeadM = std({ color: 0xf4efe6, emissive: 0xffcf8f, emissiveIntensity: 0, roughness: .35 }, .3);
+  const poolM = new THREE.MeshBasicMaterial({ map: poolT, color: 0xffc27e, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  const glare = [];
+  const lampIMs = [[lampGeo, lampMetalM], [lensGeo, lampHeadM], [poolGeo, poolM]].map(([g, m]) => {
+    const im = new THREE.InstancedMesh(g, m, lamps.length);
+    lamps.forEach((l, i) => im.setMatrixAt(i, mm.compose(ps.set(l.x, 0, l.z), q.setFromEuler(e.set(0, l.ry, 0)), sc.set(1, 1, 1))));
+    im.computeBoundingSphere(); im.receiveShadow = m === lampMetalM; G.add(im); return im;
+  });
+  lampIMs[2].renderOrder = 1;
+  lamps.forEach(l => glare.push(l.x + Math.cos(l.ry) * HX, HY - .06, l.z - Math.sin(l.ry) * HX));
+  const glg = new THREE.BufferGeometry(); glg.setAttribute('position', new THREE.Float32BufferAttribute(glare, 3));
+  const glareM = new THREE.PointsMaterial({ map: GLOW_T, color: 0xffe2b8, size: 2.4, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  G.add(new THREE.Points(glg, glareM));
+  return { G, mats, beaconM, lampHeadM, poolM, glareM };
 })();
 
 /* a few pedestrians on the finished plaza */
@@ -1859,7 +1957,7 @@ function build3() {
   land.pavClip.constant = lerp(-44, 44, clamp(lk2 * 1.6));
   land.items.forEach(({ o, at, mode }) => { const s = Math.max(.001, smooth(clamp((lk2 - at) / .3))); o.visible = s > .001; if (mode === 'y') o.scale.set(1, s, 1); else o.scale.setScalar(s); });
   land.headM.emissiveIntensity = 2.2 * night; land.poolM.opacity = .6 * night; land.haloM.opacity = .85 * night;
-  stars.s.visible = night > .05; stars.m.opacity = .85 * night;
+  stars.s.visible = night > .05; stars.m.opacity = .9 * night;
   if (bloom) { bloom.strength = .15 + .55 * night; }
 }
 
@@ -1891,7 +1989,7 @@ function nightTick(time) {
   /* neighbours: lit windows and blinking red aviation lights after dark */
   for (const m of SKYLINE.mats) m.emissiveIntensity = m.userData.glow * n;
   SKYLINE.beaconM.opacity = n * (Math.sin(time * 2.1) > -.2 ? .95 : .12);
-  SKYLINE.lampM.opacity = n * .9;
+  SKYLINE.lampHeadM.emissiveIntensity = n * 3.2; SKYLINE.poolM.opacity = n * .26; SKYLINE.glareM.opacity = n;
 }
 
 /* ---------------------------------------------------------------- dust */
@@ -2907,7 +3005,7 @@ function frame(now) {
   animate(dt);
   exploreTick(dt, time);
   nightTick(time);
-  WIND.uTime.value = time; CLOUD.uTime.value = time;
+  WIND.uTime.value = time; CLOUD.uTime.value = time; stars.m.time = time;
   /* re-take the glass reflection when something changed (at most every .5 s; 1.5 s on phones; not indoors) */
   if (!IN.on && facade.visible && (cubeDirty || T !== cubeT) && time - cubeLast > (LITE ? 1.5 : .5)) { cubeDirty = false; cubeT = T; cubeLast = time; glassReflect.update(); }
   if (composer && NIGHT > .02) composer.render(); else renderer.render(scene, camera);
