@@ -127,8 +127,11 @@ for(let i=0;i<(small?38:70);i++){const m=new THREE.SpriteMaterial({...additive,m
  const s=new THREE.Sprite(m);s.position.copy(skyDir().multiplyScalar(14000));const k=.012+Math.pow(R0(),2.2)*.03;s.scale.set(k,k,1);s.userData={k,ph:R0()*6.28};scene.add(s);sparkles.push(s)}
 const miniGalTex=canvasTex(128,g=>{const gr=g.createRadialGradient(64,64,0,64,64,60);gr.addColorStop(0,'rgba(255,240,215,1)');gr.addColorStop(.15,'rgba(255,215,170,.7)');gr.addColorStop(.5,'rgba(170,170,255,.18)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);
  g.strokeStyle='rgba(200,200,255,.25)';g.lineWidth=3;for(let a=0;a<2;a++){g.beginPath();for(let t=0;t<5;t+=.05){const r=6+t*10,th=a*Math.PI+t*1.3;g.lineTo(64+Math.cos(th)*r,64+Math.sin(th)*r)}g.stroke()}});
+// distant galaxies belong to the wide galaxy view only: they fade out as the camera flies into the DEVOCRAT
+// system, so none of them sits among the planets or seems stuck to the screen while zooming (see frame loop)
+const miniGals=[];let miniGalVis=1;
 for(let i=0;i<(small?5:9);i++){const m=new THREE.SpriteMaterial({...additive,map:miniGalTex,sizeAttenuation:false,opacity:0,rotation:R0()*Math.PI});const s=new THREE.Sprite(m);
- s.position.copy(skyDir().multiplyScalar(14500));const k=.02+R0()*.035;s.scale.set(k,k*(.35+R0()*.4),1);s.userData={k:-1};scene.add(s);sparkles.push(s)}
+ s.position.copy(skyDir().multiplyScalar(14500));const k=.02+R0()*.035;s.scale.set(k,k*(.35+R0()*.4),1);scene.add(s);miniGals.push(s)}
 
 /* drifting space dust that travels past the camera */
 const DN=small?380:700,dustPos=new Float32Array(DN*3);
@@ -321,10 +324,12 @@ const PAL={
 
 /* ---------- planets: a plain textured sphere in orbit; a detailed living world on hover ---------- */
 // Sizes vary like a real system: small inner worlds, giants beyond the asteroid belt
-const SIZES=[.65,.72,.78,.65,.75,.83,1.24,1.12,.91,1.04,.81,.96],BELT_AFTER=5;
-const ORBITS=[];{let r=SUN_R+1.35+SIZES[0];for(let i=0;i<12;i++){if(i){r+=(SIZES[i-1]+SIZES[i])*.62+.08;if(i===BELT_AFTER+1)r+=2.6}ORBITS.push(r)}}
+const SIZES=[.65,.72,.78,.65,.75,.83,1.24,1.12,.91,1.04,.81,.96],BELT_AFTER=3; // 4 worlds inside the asteroid belt, 8 outside
+// how far each world's 3D signature reaches, in planet radii (measured), so orbits are spaced by real size
+const EXT=[1.94,1.79,1.83,2.36,2.47,1.75,1.05,2.16,1.37,1.82,2.02,1.55];
+const ORBITS=[];{let r=SUN_R+1.35+SIZES[0];for(let i=0;i<12;i++){if(i){r+=(SIZES[i-1]*EXT[i-1]+SIZES[i]*EXT[i])*.4+.2;if(i===BELT_AFTER+1)r+=3.6}ORBITS.push(r)}}
 // belt sits in its own wide gap, clear of the planets on either side even when one grows on hover
-const BELT=[ORBITS[BELT_AFTER]+SIZES[BELT_AFTER]*1.9,ORBITS[BELT_AFTER+1]-SIZES[BELT_AFTER+1]*1.9],LAST=ORBITS[11]+SIZES[11];
+const BELT=[ORBITS[BELT_AFTER]+SIZES[BELT_AFTER]*EXT[BELT_AFTER]*1.1,ORBITS[BELT_AFTER+1]-SIZES[BELT_AFTER+1]*EXT[BELT_AFTER+1]*1.1],LAST=ORBITS[11]+SIZES[11];
 const DETAIL=small?20:30;
 
 function terrain(seed,R,pal){
@@ -512,7 +517,9 @@ const planets=WORLDS.map((w,i)=>{
  const cloud=new THREE.Mesh(new THREE.SphereGeometry(R*1.014,64,40),new THREE.MeshStandardMaterial({color:'#ffffff',alphaMap:cloudAlpha(i+40,128,64),transparent:true,opacity:w.id==='future'||w.id==='arch'?.12:.38,depthWrite:false,roughness:1}));
  cloud.rotation.y=pr()*6;body.add(cloud);
  // no photo artwork any more: every world is its own themed 3D planet (buildDetail); the painted sphere is only a placeholder until that is built
- const planetObj={w,id:w.id,i,R,r,t,pal,pu,pivot,holder,body,spin,simple,atmo,cloud,nameRing,detail:null,textured:false,angle:i*2.399963+.7,omega:.34*Math.pow(r/ORBITS[0],-1.5),scale:1,hl:0,grow:1};
+ const planetObj={w,id:w.id,i,R,r,t,pal,pu,pivot,holder,body,spin,simple,atmo,cloud,nameRing,detail:null,textured:false,// all worlds turn together at one speed (like an orrery), spread round the sun by the golden angle, so with their
+// big 3D signatures they can never catch up with, or pass through, a neighbour
+angle:i*2.399963+.7,omega:.085,scale:1,hl:0,grow:1};
  return planetObj;
 });
 if(new URLSearchParams(location.search).has('unidebug'))window.__uni={planets,scene,camera,renderer,get state(){return state}}; // dev only
@@ -809,6 +816,8 @@ function frame(now){
  for(let k=tweens.length-1;k>=0;k--){const t=tweens[k];t.t+=Math.min(real,250);const raw=Math.min(1,t.t/t.dur);t.fn((t.ease||(x=>x))(raw),raw);if(raw>=1){tweens.splice(k,1);t.res()}}
  galaxy.rotation.y+=state.spin*dt;system.getWorldPosition(sysWorld);galaxyMat.uniforms.uSys.value.copy(sysWorld);dustMat.uniforms.uSys.value.copy(sysWorld);
  sunMat.uniforms.uTime.value+=dt;flameMat.uniforms.uTime.value+=dt;bgMat.uniforms.uTime.value+=dt;
+ miniGalVis+=((state.phase==='intro'||state.phase==='flyout'?1:0)-miniGalVis)*Math.min(1,dt*(state.phase==='zoom'?3:1.5));
+ for(const s of miniGals){s.material.opacity=bgMat.uniforms.uOpacity.value*miniGalVis;s.visible=miniGalVis>.01}
  sparkles.forEach(s=>{if(s.userData.k>0){const f=1+.18*Math.sin(clock*1.3+s.userData.ph);s.scale.set(s.userData.k*f,s.userData.k*f,1)}});
  const dp=driftGeo.attributes.position.array,ds=(state.phase==='zoom'?40:5)*dt;for(let k=2;k<dp.length;k+=3){dp[k]+=ds;if(dp[k]>-4)dp[k]-=160}driftGeo.attributes.position.needsUpdate=true;
  // everything pauses while a planet is hovered / selected / focused
