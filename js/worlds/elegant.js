@@ -20,6 +20,7 @@ DevoMotion.world('elegant', api => {
   /* ---------- ENTRY: ink spread (W4) ---------- */
   // The usual circle reveal is switched off for this world (customEnter) and replaced by ink.
   (() => {
+    if (reduce) return;
     const cx = parseFloat(view.style.getPropertyValue('--cx')) || innerWidth / 2;
     const cy = parseFloat(view.style.getPropertyValue('--cy')) || innerHeight / 2;
     const cover = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy));
@@ -58,9 +59,11 @@ DevoMotion.world('elegant', api => {
     if (h) intro.from(h, settle(h, 2), 0.25);
     if (lead) intro.from(lead, { opacity: 0, y: 12, duration: 1.4, ease: 'power2.out' }, 0.9);
     if (art) intro.from(art, { opacity: 0, scale: 0.96, duration: 2, ease: 'power2.out' }, 0.4);
-    const st = { trigger: hero, scroller: view, start: 'top top', end: 'bottom top', scrub: true };
-    const ht = hero.querySelector('.herotext');
-    if (ht) gsap.to(ht, { opacity: 0, y: -40, ease: 'none', scrollTrigger: st });
+    if (!reduce) {
+      const st = { trigger: hero, scroller: view, start: 'top top', end: 'bottom top', scrub: true };
+      const ht = hero.querySelector('.herotext');
+      if (ht) gsap.to(ht, { opacity: 0, y: -40, ease: 'none', scrollTrigger: st });
+    }
   }
   q('.wsection h2').forEach(h => inOut(h, tl().from(h, settle(h)), 'top 88%', 'bottom 6%', 2.2));
   q('.wsection .kicker').forEach(k => inOut(k, tl().from(k, { opacity: 0, duration: 1.2 }), 'top 90%'));
@@ -192,7 +195,7 @@ DevoMotion.world('elegant', api => {
           else gsap.fromTo(c, { x: a.left - n.left, y: a.top - n.top }, { x: 0, y: 0, duration: 0.7, ease: 'power3.inOut' });
         });
       };
-      if (leaving.length) gsap.to(leaving, { opacity: 0, scale: 0.92, duration: 0.25, ease: 'power2.in', onComplete: relayout });
+      if (!reduce && leaving.length) gsap.to(leaving, { opacity: 0, scale: 0.92, duration: 0.25, ease: 'power2.in', onComplete: relayout });
       else relayout();
     });
     inOut(bar, tl().from(bar.children, { opacity: 0, y: 10, stagger: 0.08, duration: 0.8 }), 'top 90%');

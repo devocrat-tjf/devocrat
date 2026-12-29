@@ -5,8 +5,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>DEVOCRAT Tower – Built as you scroll | DEVOCRAT</title>
 <meta name="description" content="Watch the DEVOCRAT Tower rise from empty land in one day: scroll to dig, pour and build every floor. Each floor is a part of DEVOCRAT: about us, services, live app demos and the founders.">
-<meta name="robots" content="noindex">
+<meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://devocrat-tjf.github.io/devocrat/tower.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="DEVOCRAT">
+<meta property="og:url" content="https://devocrat-tjf.github.io/devocrat/tower.html">
+<meta property="og:title" content="DEVOCRAT Tower – Built as you scroll | Architect 3D World">
+<meta property="og:description" content="Watch the DEVOCRAT Tower rise from empty land in one day: scroll to dig, pour and build every floor, then visit each floor in 3D.">
+<meta property="og:image" content="https://devocrat-tjf.github.io/devocrat/images/og-devocrat.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="DEVOCRAT Tower – Architect 3D World">
+<meta name="twitter:description" content="Watch the DEVOCRAT Tower rise floor by floor as you scroll, then ride the lift inside.">
+<meta name="twitter:image" content="https://devocrat-tjf.github.io/devocrat/images/og-devocrat.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Lexend:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -2391,10 +2400,18 @@ canvas.addEventListener('pointerup', e => {
 canvas.addEventListener('pointerleave', () => { EX.hover = -1; });
 canvas.addEventListener('wheel', e => { if (!EX.on || IN.on) return; e.preventDefault(); EX.distG = clamp(EX.distG * (1 + e.deltaY * .0012), 38, 280); EX.idle = 0; }, { passive: false });
 addEventListener('keydown', e => {
-  if (e.key !== 'Escape') return;
-  if (!demoEl.hidden) closeDemo();
-  else if (IN.on) closeInside();
-  else if (EX.on) selectSection(null);
+  if (e.key === 'Escape') {
+    if (!demoEl.hidden) closeDemo();
+    else if (IN.on) closeInside();
+    else if (EX.on) selectSection(null);
+    return;
+  }
+  if (!EX.on || IN.on || !demoEl.hidden) return;
+  if (e.target && e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+  if (/^[1-9]$/.test(e.key) && typeof SECTIONS !== 'undefined') {
+    const idx = parseInt(e.key, 10) - 1;
+    if (SECTIONS[idx]) selectSection(SECTIONS[idx]);
+  }
 });
 
 const exTgt = new THREE.Vector3(), exPos = new THREE.Vector3(), tagP = new THREE.Vector3();

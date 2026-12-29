@@ -30,7 +30,7 @@ DevoMotion.world('salon', api => {
     if (lead) intro.from(lead, { opacity: 0, y: 14, duration: 0.9, ease: 'power2.out' }, 1.0);
     if (art) intro.from(art, { opacity: 0, scale: 0.9, rotation: -4, duration: 1.4, ease: 'power3.out' }, 0.2);
     // fromTo + immediateRender:false so this scroll fade does not fight the intro above
-    if (card) gsap.fromTo(card, { y: 0, opacity: 1 }, { y: -60, opacity: 0, ease: 'none', immediateRender: false, scrollTrigger: { trigger: hero, scroller: view, start: 'top top', end: 'bottom top', scrub: true } });
+    if (card && !reduce) gsap.fromTo(card, { y: 0, opacity: 1 }, { y: -60, opacity: 0, ease: 'none', immediateRender: false, scrollTrigger: { trigger: hero, scroller: view, start: 'top top', end: 'bottom top', scrub: true } });
   }
 
   /* ---------- HEADINGS + TEXT: a silk curtain lifts off each heading ---------- */
@@ -67,8 +67,8 @@ DevoMotion.world('salon', api => {
     };
     const show = (i, instant) => {
       if (i === cur) return; cur = i;
-      rows.forEach((r, k) => r.classList.toggle('m-on', k === i));
-      if (instant) { fill(i); return; }
+      rows.forEach((r, k) => { r.classList.toggle('m-on', k === i); r.setAttribute('aria-pressed', String(k === i)); });
+      if (instant || reduce) { fill(i); return; }
       if (swap) swap.kill();
       swap = gsap.timeline()
         .to([dBody, dIcon], { opacity: 0, y: -8, duration: 0.16, ease: 'power1.in' })
@@ -77,9 +77,11 @@ DevoMotion.world('salon', api => {
         .fromTo(dBody, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.35, ease: 'power2.out' }, '<0.05');
     };
     rows.forEach((r, i) => {
-      r.tabIndex = 0;
+      r.tabIndex = 0; r.setAttribute('role', 'button'); r.setAttribute('aria-pressed', String(i === 0));
       r.addEventListener('pointerenter', () => show(i));
       r.addEventListener('focus', () => show(i));
+      r.addEventListener('click', () => show(i));
+      r.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(i); } });
     });
     show(0, true);
     // the card unfolds from its top edge, rows write in with their dotted leaders

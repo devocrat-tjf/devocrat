@@ -563,14 +563,14 @@ const HIGHLIGHT_ICONS={
     "△︎"
   ],
   "funny": [
-    "💸",
-    "🤪",
-    "🚀"
+    "<svg class='ico-svg' viewBox='0 0 24 24' aria-hidden='true'><rect x='2' y='6' width='20' height='12' rx='2'/><circle cx='12' cy='12' r='2.5'/></svg>",
+    "<svg class='ico-svg' viewBox='0 0 24 24' aria-hidden='true'><circle cx='12' cy='12' r='9'/><path d='M8.5 14.5c1 2 6 2 7 0'/><circle cx='9' cy='10' r='1' fill='currentColor'/><circle cx='15' cy='9.5' r='1.4' fill='currentColor'/></svg>",
+    "<svg class='ico-svg' viewBox='0 0 24 24' aria-hidden='true'><path d='M5 19c1-4 3-6 7-7l5-5 2 2-5 5c-1 4-3 6-7 7z'/><path d='M9 15l-2 2M14 5l5 5'/></svg>"
   ],
   "kids": [
-    "🎈",
-    "🧩",
-    "🎮"
+    "<svg class='ico-svg' viewBox='0 0 24 24' aria-hidden='true'><ellipse cx='12' cy='9.5' rx='5.5' ry='6.5'/><path d='M12 16v5M10.5 16h3'/></svg>",
+    "<svg class='ico-svg' viewBox='0 0 24 24' aria-hidden='true'><path d='M5 8h5a2 2 0 1 1 4 0h5v5a2 2 0 1 1 0 4v2H5v-2a2 2 0 1 0 0-4z'/></svg>",
+    "<svg class='ico-svg' viewBox='0 0 24 24' aria-hidden='true'><rect x='3' y='7' width='18' height='11' rx='5'/><path d='M8 12.5h4M10 10.5v4M15.5 11.5h.01M17.5 13.5h.01'/></svg>"
   ],
   "auto": [
     "⚡︎",
@@ -591,14 +591,14 @@ const appMeta=[
     "id": "guard",
     "name": "Guard Management App",
     "kind": "Web application",
-    "icon": "🛡",
+    "icon": "<svg class='ico-svg' viewBox='0 0 24 24' aria-hidden='true'><path d='M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z'/><path d='M9 12l2 2 4-4'/></svg>",
     "desc": "Role-based security operations demo"
   },
   {
     "id": "interior",
     "name": "Manoj Interior Studio",
     "kind": "3D design tool",
-    "icon": "⌂",
+    "icon": "<svg class='ico-svg' viewBox='0 0 24 24' aria-hidden='true'><path d='M4 11l8-7 8 7M6 10v10h12V10M10 20v-5h4v5'/></svg>",
     "desc": "Interactive room and interior design workspace",
     "lazyMobile": true
   },
@@ -606,14 +606,14 @@ const appMeta=[
     "id": "pica",
     "name": "Pica & Co. Typewriter Studio",
     "kind": "Website",
-    "icon": "⌨️",
+    "icon": "<svg class='ico-svg' viewBox='0 0 24 24' aria-hidden='true'><rect x='3' y='9' width='18' height='10' rx='2'/><path d='M7 9V5h10v4M7 13h.01M11 13h.01M15 13h.01M8 16h8'/></svg>",
     "desc": "Editorial website with interactive typewriter"
   },
   {
     "id": "sahakarya",
     "name": "Sahakārya",
     "kind": "Activity tracker",
-    "icon": "✅",
+    "icon": "<svg class='ico-svg' viewBox='0 0 24 24' aria-hidden='true'><rect x='4' y='4' width='16' height='16' rx='3'/><path d='M8 12.5l2.5 2.5L16 9.5'/></svg>",
     "desc": "Team activity tracker and to-do list",
     "path": "sahakarya/index.html"
   },
@@ -621,7 +621,7 @@ const appMeta=[
     "id": "apparel",
     "name": "E-COMcrat",
     "kind": "Online store",
-    "icon": "👗",
+    "icon": "<svg class='ico-svg' viewBox='0 0 24 24' aria-hidden='true'><path d='M8 5l4 2 4-2 4 3-2 4-2-1v9H8v-9l-2 1-2-4 4-3z'/></svg>",
     "desc": "Clothing store with cart, orders and store admin",
     "path": "apparel/index.html"
   },
@@ -629,7 +629,7 @@ const appMeta=[
     "id": "hospital",
     "name": "HMScrat",
     "kind": "Hospital management",
-    "icon": "🏥",
+    "icon": "<svg class='ico-svg' viewBox='0 0 24 24' aria-hidden='true'><rect x='4' y='4' width='16' height='16' rx='3'/><path d='M12 8v8M8 12h8'/></svg>",
     "desc": "Reception, doctors, nurses, lab, pharmacy and patients",
     "path": "hospital/index.html"
   },
@@ -637,7 +637,7 @@ const appMeta=[
     "id": "salonpro",
     "name": "SALONcrat",
     "kind": "Salon management",
-    "icon": "💇",
+    "icon": "<svg class='ico-svg' viewBox='0 0 24 24' aria-hidden='true'><circle cx='7' cy='7' r='2.5'/><circle cx='7' cy='17' r='2.5'/><path d='M9 8.5L20 17M9 15.5L20 7'/></svg>",
     "desc": "Bookings, billing, stylists, attendance and payroll",
     "path": "salonpro/index.html",
     "lazyMobile": true
@@ -646,7 +646,7 @@ const appMeta=[
     "id": "restaurant",
     "name": "RESTOcrat",
     "kind": "QR ordering & restaurant",
-    "icon": "🍽",
+    "icon": "<svg class='ico-svg' viewBox='0 0 24 24' aria-hidden='true'><circle cx='13' cy='12' r='6'/><path d='M4 5v6M6 5v6M5 11v8'/></svg>",
     "desc": "Table QR ordering, kitchen screen, floor and reports",
     "path": "restaurant/index.html",
     "mobilePath": "restaurant/index.html?demo=guest"
@@ -655,7 +655,7 @@ const appMeta=[
     "id": "crmcrat",
     "name": "CRMcrat",
     "kind": "CRM for small to large businesses",
-    "icon": "🤝",
+    "icon": "<svg class='ico-svg' viewBox='0 0 24 24' aria-hidden='true'><circle cx='9' cy='8' r='3'/><path d='M3.5 19c.6-3.4 2.8-5.2 5.5-5.2s4.9 1.8 5.5 5.2'/><circle cx='16.5' cy='9' r='2.5'/><path d='M16.5 14.5c2 0 3.4 1.3 4 3.8'/></svg>",
     "desc": "Customers, deals pipeline, follow-ups and GST bills",
     "path": "crmcrat/index.html"
   }
@@ -901,8 +901,8 @@ const TEAM_TAGS={
 // Stickers on the photo frames (Kids, Funny, Illustrative).
 const TEAM_STICK={
   "kids": [
-    "✏️",
-    "💻"
+    "<svg class='ico-svg' viewBox='0 0 24 24' aria-hidden='true'><path d='M4 20l4-1L19 8l-3-3L5 16l-1 4z'/></svg>",
+    "<svg class='ico-svg' viewBox='0 0 24 24' aria-hidden='true'><rect x='4' y='5' width='16' height='11' rx='2'/><path d='M2 19h20'/></svg>"
   ],
   "funny": [
     "LOL!",
@@ -970,20 +970,4 @@ const TEAM_PHOTOS={
     "des": "images/team/salon-des.webp",
     "dev": "images/team/salon-dev.webp"
   }
-};
-
-// Planet surface images (2:1 equirectangular) per world (images/planets).
-const PLANET_IMAGES={
-  "arch": "images/planets/arch.webp",
-  "auto": "images/planets/auto.webp",
-  "elegant": "images/planets/elegant.webp",
-  "funny": "images/planets/funny.webp",
-  "future": "images/planets/future.webp",
-  "hospital": "images/planets/hospital.webp",
-  "illus": "images/planets/illus.webp",
-  "interior": "images/planets/interior.webp",
-  "kids": "images/planets/kids.webp",
-  "mandala": "images/planets/mandala.webp",
-  "modern": "images/planets/modern.webp",
-  "salon": "images/planets/salon.webp"
 };

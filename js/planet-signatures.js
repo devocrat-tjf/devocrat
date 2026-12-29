@@ -317,7 +317,7 @@ function modern(R,{env,rad}){
  const grp=new THREE.Group(),D=along(CAM,.05,-.08),{t1,t2}=tangents(D),s=R*.09,tiles=[];
  for(let i=-8;i<=8;i++)for(let j=-8;j<=8;j++){const x=(i+(j&1)*.5)*s,y=j*s*.866;if(Math.hypot(x,y)>R*.62)continue;tiles.push({dir:D.clone().multiplyScalar(R).addScaledVector(t1,x).addScaledVector(t2,y).normalize(),x,y})}
  const hexM=new THREE.MeshStandardMaterial({roughness:.3,metalness:.15,envMap:env,envMapIntensity:.5});
- const hex=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,6),hexM,tiles.length),M=new THREE.Matrix4(),q=new THREE.Quaternion(),c=new THREE.Color(),c0=new THREE.Color('#5b4ff5'),c1=new THREE.Color('#f4f5ff');
+ const hex=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,6),hexM,tiles.length),M=new THREE.Matrix4(),q=new THREE.Quaternion(),c=new THREE.Color(),c0=new THREE.Color('#1d4ed8'),c1=new THREE.Color('#f4f7fc');
  tiles.forEach((tl,k)=>{tl.base=rad(tl.dir)-R*.02;tl.q=new THREE.Quaternion().setFromUnitVectors(UP,tl.dir);tl.ph=Math.hypot(tl.x,tl.y)/R*9;const f=.5+.5*Math.sin(tl.x/R*8)*Math.cos(tl.y/R*8);tl.h=R*(.03+.16*f);hex.setColorAt(k,c.copy(c0).lerp(c1,f))});
  const place=(t,amp)=>{tiles.forEach((tl,k)=>{const h=tl.h*(1+amp*Math.sin(t*2-tl.ph));M.compose(tl.dir.clone().multiplyScalar(tl.base+h/2),tl.q,new V3(s*.53,h+R*.02,s*.53));hex.setMatrixAt(k,M)});hex.instanceMatrix.needsUpdate=true};
  place(0,0);grp.add(hex);

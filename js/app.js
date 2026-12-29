@@ -19,14 +19,14 @@ function heroArt(id){
  const svg=(vb,body,cls='')=>`<svg class="hart ${cls}" viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">${body}</svg>`;
  switch(id){
  case 'mandala':return mandalaArt();
- case 'modern':return svg('0 0 520 440',`<defs><linearGradient id="mg1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#5b4ff5"/><stop offset="1" stop-color="#10b8a6"/></linearGradient><filter id="msh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#3b2fd1" flood-opacity=".18"/></filter></defs>
+ case 'modern':return svg('0 0 520 440',`<defs><linearGradient id="mg1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1d4ed8"/><stop offset="1" stop-color="#10b8a6"/></linearGradient><filter id="msh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#1e40af" flood-opacity=".18"/></filter></defs>
   <circle cx="320" cy="210" r="170" fill="url(#mg1)" opacity=".16"/><circle cx="120" cy="120" r="70" fill="#10b8a6" opacity=".1"/>
-  <g class="fl f1" filter="url(#msh)"><rect x="40" y="60" width="340" height="236" rx="18" fill="#fff"/><path d="M58 60h304a18 18 0 0 1 18 18v16H40V78a18 18 0 0 1 18-18z" fill="#eef0ff"/><circle cx="62" cy="77" r="5" fill="#ff6b6b"/><circle cx="78" cy="77" r="5" fill="#ffd166"/><circle cx="94" cy="77" r="5" fill="#06d6a0"/>
-   <rect x="64" y="118" width="160" height="15" rx="7.5" fill="#14142b"/><rect x="64" y="144" width="218" height="8" rx="4" fill="#c9cdf0"/><rect x="64" y="160" width="184" height="8" rx="4" fill="#c9cdf0"/><rect x="64" y="190" width="100" height="32" rx="16" fill="url(#mg1)"/>
-   <rect x="234" y="186" width="124" height="90" rx="12" fill="#f5f6fb"/><path d="M248 258l28-26 22 12 42-40" fill="none" stroke="#5b4ff5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>
-  <g class="fl f2" filter="url(#msh)"><rect x="352" y="140" width="132" height="260" rx="26" fill="#14142b"/><rect x="362" y="156" width="112" height="228" rx="18" fill="#fff"/><rect x="374" y="176" width="88" height="60" rx="10" fill="url(#mg1)"/><rect x="374" y="250" width="70" height="8" rx="4" fill="#c9cdf0"/><rect x="374" y="266" width="54" height="8" rx="4" fill="#c9cdf0"/><rect x="374" y="300" width="88" height="30" rx="15" fill="#10b8a6"/><rect x="398" y="164" width="40" height="5" rx="2.5" fill="#14142b"/></g>
-  <g class="fl f3" filter="url(#msh)"><rect x="12" y="304" width="178" height="92" rx="16" fill="#fff"/><circle cx="50" cy="350" r="21" fill="#10b8a6" opacity=".18"/><path d="M41 350l7 7 13-14" fill="none" stroke="#10b8a6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="84" y="336" width="84" height="9" rx="4.5" fill="#14142b"/><rect x="84" y="354" width="58" height="7" rx="3.5" fill="#c9cdf0"/></g>
-  <g class="fl f4"><rect x="408" y="62" width="74" height="40" rx="20" fill="#5b4ff5"/><circle cx="462" cy="82" r="14" fill="#fff"/></g>`,'art-modern');
+  <g class="fl f1" filter="url(#msh)"><rect x="40" y="60" width="340" height="236" rx="18" fill="#fff"/><path d="M58 60h304a18 18 0 0 1 18 18v16H40V78a18 18 0 0 1 18-18z" fill="#e8f0fc"/><circle cx="62" cy="77" r="5" fill="#ff6b6b"/><circle cx="78" cy="77" r="5" fill="#ffd166"/><circle cx="94" cy="77" r="5" fill="#06d6a0"/>
+   <rect x="64" y="118" width="160" height="15" rx="7.5" fill="#141b2b"/><rect x="64" y="144" width="218" height="8" rx="4" fill="#c4d3ec"/><rect x="64" y="160" width="184" height="8" rx="4" fill="#c4d3ec"/><rect x="64" y="190" width="100" height="32" rx="16" fill="url(#mg1)"/>
+   <rect x="234" y="186" width="124" height="90" rx="12" fill="#f4f7fc"/><path d="M248 258l28-26 22 12 42-40" fill="none" stroke="#1d4ed8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g class="fl f2" filter="url(#msh)"><rect x="352" y="140" width="132" height="260" rx="26" fill="#141b2b"/><rect x="362" y="156" width="112" height="228" rx="18" fill="#fff"/><rect x="374" y="176" width="88" height="60" rx="10" fill="url(#mg1)"/><rect x="374" y="250" width="70" height="8" rx="4" fill="#c4d3ec"/><rect x="374" y="266" width="54" height="8" rx="4" fill="#c4d3ec"/><rect x="374" y="300" width="88" height="30" rx="15" fill="#10b8a6"/><rect x="398" y="164" width="40" height="5" rx="2.5" fill="#141b2b"/></g>
+  <g class="fl f3" filter="url(#msh)"><rect x="12" y="304" width="178" height="92" rx="16" fill="#fff"/><circle cx="50" cy="350" r="21" fill="#10b8a6" opacity=".18"/><path d="M41 350l7 7 13-14" fill="none" stroke="#10b8a6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="84" y="336" width="84" height="9" rx="4.5" fill="#141b2b"/><rect x="84" y="354" width="58" height="7" rx="3.5" fill="#c4d3ec"/></g>
+  <g class="fl f4"><rect x="408" y="62" width="74" height="40" rx="20" fill="#1d4ed8"/><circle cx="462" cy="82" r="14" fill="#fff"/></g>`,'art-modern');
  case 'elegant':return svg('0 0 800 600',`<g fill="none" stroke="#b8955a">
   <g stroke-width=".8" opacity=".55">${rays(400,300,26,60,250,-180,0)}</g>
   <path d="M190 590V300a210 210 0 0 1 420 0v290" stroke-width="1.6"/><path d="M222 590V304a178 178 0 0 1 356 0v286" stroke-width=".9" opacity=".7"/>
@@ -218,26 +218,26 @@ const SCENES={
 modern(){let g='';
  for(let i=0;i<=12;i++){const [s,e]=stg(i,13,0,.14,.05);g+=`<line x1="${i*100}" y1="0" x2="${i*100}" y2="700"${SC('draw',s,e)}/>`}
  for(let i=0;i<=7;i++){const [s,e]=stg(i,8,.02,.15,.05);g+=`<line x1="0" y1="${i*100}" x2="1200" y2="${i*100}"${SC('draw',s,e)}/>`}
- return `<defs><linearGradient id="mo-wall" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#e6e2ff"/></linearGradient><linearGradient id="mo-floor" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#d9dcf3"/><stop offset="1" stop-color="#b9bde6"/></linearGradient><radialGradient id="mo-glow"><stop stop-color="#fff6d8" stop-opacity=".95"/><stop offset="1" stop-color="#fff6d8" stop-opacity="0"/></radialGradient><linearGradient id="mo-beam" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><linearGradient id="mo-art" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#5b4ff5"/><stop offset="1" stop-color="#10b8a6"/></linearGradient></defs>
- <rect width="1200" height="700" fill="#f5f6fb"/><g stroke="#5b4ff5" stroke-opacity=".22" stroke-width="1.2">${g}</g>
- <rect x="150" y="110" width="900" height="460" fill="#fff" stroke="#14142b" stroke-opacity=".12"${SC('grow-y',.14,.26)}/>
+ return `<defs><linearGradient id="mo-wall" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#dbeafe"/></linearGradient><linearGradient id="mo-floor" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#d5e0f0"/><stop offset="1" stop-color="#b4c8e8"/></linearGradient><radialGradient id="mo-glow"><stop stop-color="#fff6d8" stop-opacity=".95"/><stop offset="1" stop-color="#fff6d8" stop-opacity="0"/></radialGradient><linearGradient id="mo-beam" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><linearGradient id="mo-art" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1d4ed8"/><stop offset="1" stop-color="#10b8a6"/></linearGradient></defs>
+ <rect width="1200" height="700" fill="#f4f7fc"/><g stroke="#1d4ed8" stroke-opacity=".2" stroke-width="1.2">${g}</g>
+ <rect x="150" y="110" width="900" height="460" fill="#fff" stroke="#141b2b" stroke-opacity=".12"${SC('grow-y',.14,.26)}/>
  <polygon points="150,570 1050,570 1200,700 0,700" fill="url(#mo-floor)"${SC('rise',.16,.28)}/>
- <rect x="190" y="110" width="44" height="460" fill="#ecebfb" stroke="#14142b" stroke-opacity=".15"${SC('grow-y',.2,.32)}/><rect x="966" y="110" width="44" height="460" fill="#ecebfb" stroke="#14142b" stroke-opacity=".15"${SC('grow-y',.22,.34)}/>
- <circle cx="720" cy="300" r="128" fill="#dfe7ff" stroke="#14142b" stroke-width="3"${SC('pop',.24,.34)}/>
- <g stroke="#14142b" stroke-width="3"><line x1="592" y1="300" x2="848" y2="300"${SC('draw',.3,.37)}/><line x1="720" y1="172" x2="720" y2="428"${SC('draw',.31,.38)}/></g>
- <polyline points="300,570 300,520 360,520 360,470 420,470 420,420 480,420 480,370" fill="none" stroke="#14142b" stroke-width="4"${SC('draw',.3,.42)}/>
- <polygon points="300,570 300,520 360,520 360,470 420,470 420,420 480,420 480,570" fill="#e3e6f5"${SC('fade',.38,.46)}/>
+ <rect x="190" y="110" width="44" height="460" fill="#e8f0fc" stroke="#141b2b" stroke-opacity=".15"${SC('grow-y',.2,.32)}/><rect x="966" y="110" width="44" height="460" fill="#e8f0fc" stroke="#141b2b" stroke-opacity=".15"${SC('grow-y',.22,.34)}/>
+ <circle cx="720" cy="300" r="128" fill="#dbeafe" stroke="#141b2b" stroke-width="3"${SC('pop',.24,.34)}/>
+ <g stroke="#141b2b" stroke-width="3"><line x1="592" y1="300" x2="848" y2="300"${SC('draw',.3,.37)}/><line x1="720" y1="172" x2="720" y2="428"${SC('draw',.31,.38)}/></g>
+ <polyline points="300,570 300,520 360,520 360,470 420,470 420,420 480,420 480,370" fill="none" stroke="#141b2b" stroke-width="4"${SC('draw',.3,.42)}/>
+ <polygon points="300,570 300,520 360,520 360,470 420,470 420,420 480,420 480,570" fill="#e3ebf8"${SC('fade',.38,.46)}/>
  <rect x="150" y="110" width="900" height="460" fill="url(#mo-wall)"${SC('fade',.44,.58)}/>
  <polygon points="640,428 800,428 920,700 520,700" fill="url(#mo-beam)"${SC('fade',.54,.68)}/>
  <circle cx="720" cy="300" r="120" fill="#b9d0ff" fill-opacity=".55"${SC('fade',.5,.62)}/>
- <ellipse cx="600" cy="640" rx="360" ry="30" fill="#14142b" fill-opacity=".08"${SC('fade',.58,.7)}/>
- <g${SC('left',.68,.8)}><rect x="250" y="500" width="300" height="80" rx="22" fill="#14142b"/><rect x="262" y="460" width="276" height="64" rx="20" fill="#2d2a4a"/><rect x="250" y="490" width="40" height="80" rx="14" fill="#2d2a4a"/><rect x="510" y="490" width="40" height="80" rx="14" fill="#2d2a4a"/></g>
- <g${SC('drop',.72,.82)}><rect x="610" y="545" width="200" height="16" rx="8" fill="#10b8a6"/><rect x="632" y="561" width="10" height="40" fill="#14142b"/><rect x="778" y="561" width="10" height="40" fill="#14142b"/></g>
+ <ellipse cx="600" cy="640" rx="360" ry="30" fill="#141b2b" fill-opacity=".08"${SC('fade',.58,.7)}/>
+ <g${SC('left',.68,.8)}><rect x="250" y="500" width="300" height="80" rx="22" fill="#141b2b"/><rect x="262" y="460" width="276" height="64" rx="20" fill="#23304d"/><rect x="250" y="490" width="40" height="80" rx="14" fill="#23304d"/><rect x="510" y="490" width="40" height="80" rx="14" fill="#23304d"/></g>
+ <g${SC('drop',.72,.82)}><rect x="610" y="545" width="200" height="16" rx="8" fill="#10b8a6"/><rect x="632" y="561" width="10" height="40" fill="#141b2b"/><rect x="778" y="561" width="10" height="40" fill="#141b2b"/></g>
  <rect x="830" y="190" width="120" height="160" rx="6" fill="url(#mo-art)"${SC('pop',.74,.84)}/>
- <g${SC('drop',.78,.88)}><line x1="470" y1="0" x2="470" y2="220" stroke="#14142b" stroke-width="3"/><path d="M430 250h80l-14-34h-52z" fill="#14142b"/></g>
+ <g${SC('drop',.78,.88)}><line x1="470" y1="0" x2="470" y2="220" stroke="#141b2b" stroke-width="3"/><path d="M430 250h80l-14-34h-52z" fill="#141b2b"/></g>
  <circle cx="470" cy="262" r="70" fill="url(#mo-glow)"${SC('pop',.86,.94)}/>
- <g${SC('pop',.82,.9)}><rect x="880" y="520" width="60" height="62" rx="8" fill="#fff" stroke="#14142b" stroke-opacity=".2"/><ellipse cx="896" cy="470" rx="22" ry="54" fill="#10b8a6" transform="rotate(-18 896 470)"/><ellipse cx="926" cy="478" rx="20" ry="48" fill="#0e9f90" transform="rotate(16 926 478)"/></g>
- <g fill="#5b4ff5">${[[240,90],[1080,160],[620,80]].map(([x,y],i)=>{const [s,e]=stg(i,3,.9,1,.06);return `<path d="M${x} ${y-14}l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"${SC('pop',s,e)}/>`}).join('')}</g>`},
+ <g${SC('pop',.82,.9)}><rect x="880" y="520" width="60" height="62" rx="8" fill="#fff" stroke="#141b2b" stroke-opacity=".2"/><ellipse cx="896" cy="470" rx="22" ry="54" fill="#10b8a6" transform="rotate(-18 896 470)"/><ellipse cx="926" cy="478" rx="20" ry="48" fill="#0e9f90" transform="rotate(16 926 478)"/></g>
+ <g fill="#1d4ed8">${[[240,90],[1080,160],[620,80]].map(([x,y],i)=>{const [s,e]=stg(i,3,.9,1,.06);return `<path d="M${x} ${y-14}l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"${SC('pop',s,e)}/>`}).join('')}</g>`},
 
 elegant(){
  return `<defs><linearGradient id="el-marble" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#efe6d6"/><stop offset=".5" stop-color="#d8c7a8"/><stop offset="1" stop-color="#f4ece0"/></linearGradient><linearGradient id="el-wood" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#3a2416"/><stop offset="1" stop-color="#1d120b"/></linearGradient><linearGradient id="el-floor" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#2b211c"/><stop offset="1" stop-color="#120d0a"/></linearGradient><linearGradient id="el-refl" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f1d58a" stop-opacity=".45"/><stop offset="1" stop-color="#f1d58a" stop-opacity="0"/></linearGradient><radialGradient id="el-warm"><stop stop-color="#ffcf7a" stop-opacity=".75"/><stop offset=".6" stop-color="#ff9a3d" stop-opacity=".12"/><stop offset="1" stop-color="#ff9a3d" stop-opacity="0"/></radialGradient><radialGradient id="el-vig" cx=".5" cy=".45" r=".7"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".85"/></radialGradient></defs>
@@ -463,12 +463,13 @@ function teamRow(id){const ph=TEAM_PHOTOS[id];if(!ph)return '';
    <figcaption><small>${role}</small><strong>${n} <em>${aka}</em></strong><a href="tel:+91${tel}">${tel}</a></figcaption></figure>`};
  return `<div class="team" aria-label="The joint family">${card('des',0)}${card('dev',1)}</div>`}
 
+const FEATURED_APP={modern:'crmcrat',elegant:'apparel',salon:'salonpro',illus:'pica',mandala:'restaurant',funny:'guard',kids:'sahakarya',future:'crmcrat'};
 function openWorld(id,event){
  lastOpener=(document.activeElement&&document.activeElement!==document.body)?document.activeElement:null;
- const w=WORLDS.find(x=>x.id===id)||WORLDS[0];currentWorld=id;
+ const w=WORLDS.find(x=>x.id===id)||WORLDS[0];currentWorld=id;if(FEATURED_APP[id])currentApp=FEATURED_APP[id];
  const x=event&&Number.isFinite(event.clientX)?event.clientX:window.innerWidth/2;
  const y=event&&Number.isFinite(event.clientY)?event.clientY:window.innerHeight/2;
- view.style.setProperty('--cx',x+'px');view.style.setProperty('--cy',y+'px');document.documentElement.style.setProperty('--cursor',({modern:'#5b4ff5',elegant:'#b89458',hospital:'#0b95a6',salon:'#d4607c',illus:'#e76f51',mandala:'#c8391f',interior:'#66765a',arch:'#8bbcff',funny:'#ff5d8f',kids:'#ff7a1a',auto:'#e10600',future:'#00e5ff'})[id]||'#a78bfa');view.className='open theme-'+id;view.setAttribute('aria-hidden','false');
+ view.style.setProperty('--cx',x+'px');view.style.setProperty('--cy',y+'px');document.documentElement.style.setProperty('--cursor',({modern:'#1d4ed8',elegant:'#b89458',hospital:'#0b95a6',salon:'#d4607c',illus:'#e76f51',mandala:'#c8391f',interior:'#66765a',arch:'#8bbcff',funny:'#ff5d8f',kids:'#ff7a1a',auto:'#e10600',future:'#00e5ff'})[id]||'#d4ad35');view.className='open theme-'+id;view.setAttribute('aria-hidden','false');
  if(FULL_WORLDS[id]){openFullWorld(id);return}
  view.innerHTML=worldPage(w,id);prepareLabels();initScrolly();
  view.scrollTop=0;document.body.style.overflow='hidden';mobileOn=false;observeLab();const uni=document.getElementById('universe');if(uni)uni.inert=true;const firstBtn=view.querySelector('.worldnav button');if(firstBtn)firstBtn.focus({preventScroll:true});setTimeout(()=>{view.classList.add('ready')},500);

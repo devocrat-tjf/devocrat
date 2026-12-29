@@ -131,7 +131,7 @@ DevoMotion.world('mandala', api => {
   if (offers) {
     const wrap = document.createElement('div'); wrap.className = 'm-rangoli';
     wrap.innerHTML = `<svg viewBox="-200 -200 400 400" role="img" aria-label="A rangoli pattern"></svg>
-      <div class="m-rangoli-cap"><small>A new rangoli on every visit</small><button type="button" class="m-rangoli-new" data-v3decorated="1">✺ Draw another</button></div>`;
+      <div class="m-rangoli-cap"><small>A new rangoli on every visit</small><button type="button" class="m-rangoli-new" data-v3decorated="1">✺ Draw another</button><button type="button" class="m-rangoli-save" aria-label="Download rangoli as PNG" data-v3decorated="1">Save PNG</button></div>`;
     offers.appendChild(wrap);
     const svg = wrap.querySelector('svg');
     const petal = (r0, r1, w) => `M0 ${-r0} C${w} ${-r0 - (r1 - r0) * 0.25} ${w * 0.8} ${-r1 + (r1 - r0) * 0.2} 0 ${-r1} C${-w * 0.8} ${-r1 + (r1 - r0) * 0.2} ${-w} ${-r0 - (r1 - r0) * 0.25} 0 ${-r0}Z`;
@@ -163,17 +163,32 @@ DevoMotion.world('mandala', api => {
         .to(paths, { fillOpacity: 1, duration: 0.6, stagger: { each: 0.01, from: 'end' } }, '-=0.6')
         .to(svg.querySelectorAll('.m-rg-dot'), { scale: 1, duration: 0.3, stagger: { each: 0.008, from: 'random' }, ease: 'back.out(3)' }, '-=0.9');
     };
-    let draw = build(); draw.pause(0);
+    let draw = build();
+    if (reduce) draw.progress(1); else draw.pause(0);
     // plays when the section scrolls in, un-draws when you scroll back past it
-    const st = ScrollTrigger.create({ trigger: wrap, scroller: view, start: 'top 80%', end: 'bottom 10%',
+    const st = reduce ? null : ScrollTrigger.create({ trigger: wrap, scroller: view, start: 'top 80%', end: 'bottom 10%',
       onEnter: () => draw.timeScale(1).play(), onEnterBack: () => draw.timeScale(1).play(),
       onLeave: () => draw.timeScale(2.4).reverse(), onLeaveBack: () => draw.timeScale(2.4).reverse() });
     wrap.querySelector('.m-rangoli-new').addEventListener('click', () => {
+      if (reduce) { draw.kill(); draw = build(); draw.progress(1); return; }
       gsap.to(svg, { rotation: 90, scale: 0.6, opacity: 0, duration: 0.35, ease: 'power2.in', onComplete() {
         draw.kill(); gsap.set(svg, { rotation: 0, scale: 1, opacity: 1 }); draw = build();
       } });
     });
-    offs.push(() => st.kill());
+    wrap.querySelector('.m-rangoli-save').addEventListener('click', () => {
+      const clone = svg.cloneNode(true);
+      clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); clone.setAttribute('width', '800'); clone.setAttribute('height', '800');
+      const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml;charset=utf-8' }));
+      const img = new Image();
+      img.onload = () => {
+        const cv = document.createElement('canvas'); cv.width = 800; cv.height = 800;
+        const g = cv.getContext('2d'); g.fillStyle = CREAM; g.fillRect(0, 0, 800, 800); g.drawImage(img, 0, 0, 800, 800);
+        URL.revokeObjectURL(url);
+        const a = document.createElement('a'); a.download = 'devocrat-rangoli.png'; a.href = cv.toDataURL('image/png'); a.click();
+      };
+      img.src = url;
+    });
+    offs.push(() => { if (st) st.kill(); });
   }
 
   /* ---------- PROTOTYPES: tile dissolve when switching (D4) ---------- */

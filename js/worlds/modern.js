@@ -37,12 +37,14 @@ DevoMotion.world('modern', api => {
       else intro.from(splitWords(h), { yPercent: 115, rotate: 5, duration: 1.15, stagger: 0.07, ease: 'power4.out' }, 0.1);
     }
     if (lead) intro.from(lead, { opacity: 0, y: 24, filter: 'blur(10px)', duration: 1, ease: 'power3.out', clearProps: 'filter' }, 0.55);
-    const st = { trigger: hero, scroller: view, start: 'top top', end: 'bottom top', scrub: true };
-    const txt = hero.querySelector('.herotext'), obj = hero.querySelector('.hero-object');
-    if (txt) gsap.to(txt, { y: -110, opacity: 0, ease: 'none', scrollTrigger: st });
-    if (obj) gsap.to(obj, { y: -50, scale: 0.9, opacity: 0.25, ease: 'none', scrollTrigger: Object.assign({}, st) });
+    if (!reduce) {
+      const st = { trigger: hero, scroller: view, start: 'top top', end: 'bottom top', scrub: true };
+      const txt = hero.querySelector('.herotext'), obj = hero.querySelector('.hero-object');
+      if (txt) gsap.to(txt, { y: -110, opacity: 0, ease: 'none', scrollTrigger: st });
+      if (obj) gsap.to(obj, { y: -50, scale: 0.9, opacity: 0.25, ease: 'none', scrollTrigger: Object.assign({}, st) });
+    }
 
-    /* flowing gradient behind the hero: four soft pools of colour (lavender, mint, violet, sky) drift and blend through a gentle
+    /* flowing gradient behind the hero: four soft pools of colour (cobalt mist, mint, ice blue, sky) drift and blend through a gentle
        noise warp, and the nearest pool leans toward the pointer. One small shader on the graphics chip (three.js, already loaded
        by the site), drawn at half resolution, paused while the hero is off screen. If it can't run, the CSS background stays. */
     if (!reduce && api.loop) {
@@ -63,9 +65,9 @@ DevoMotion.world('modern', api => {
               vec2 c1=vec2((.78+.08*sin(uT*.21))*asp,.72+.08*cos(uT*.17)),c2=vec2((.12+.1*cos(uT*.15))*asp,.38+.12*sin(uT*.19)),
                    c3=vec2((.52+.14*sin(uT*.11+1.))*asp,.12+.08*sin(uT*.23)),c4=vec2(uM.x*asp,1.-uM.y);
               float w1=exp(-pow(length(p-c1)*1.15,2.)),w2=exp(-pow(length(p-c2)*1.1,2.)),w3=exp(-pow(length(p-c3)*1.3,2.)),w4=exp(-pow(length(p-c4)*2.2,2.))*.8;
-              vec3 base=vec3(.955,.955,.99);                                                  // a pale lilac wash everywhere, so there are no empty holes
-              vec3 col=mix(base,vec3(.89,.87,1.),w1*.8);                                      // layered, never stronger than the pale tints themselves
-              col=mix(col,vec3(.83,.96,.94),w2*.75);col=mix(col,vec3(.80,.77,1.),w3*.6);col=mix(col,vec3(.80,.89,1.),w4*.7);
+              vec3 base=vec3(.95,.97,.995);                                                 // a pale architectural sky wash everywhere, so there are no empty holes
+              vec3 col=mix(base,vec3(.84,.90,1.),w1*.8);                                      // layered, never stronger than the pale tints themselves
+              col=mix(col,vec3(.83,.96,.94),w2*.75);col=mix(col,vec3(.78,.86,.99),w3*.6);col=mix(col,vec3(.80,.91,1.),w4*.7);
               col+=(h(gl_FragCoord.xy+uT)-.5)*.02;                                            // a whisper of grain, so it never bands
               gl_FragColor=vec4(col,.92);}` });
         scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
@@ -117,7 +119,8 @@ DevoMotion.world('modern', api => {
     const tile = (cls, html, go) => {
       const a = document.createElement('a'); a.className = 'service m-tile ' + cls; a.href = '#' + go; a.dataset.go = go; a.innerHTML = html; grid.appendChild(a); return a;
     };
-    tile('m-tile-lab', '<span class="m-big">4</span><h3>live prototypes</h3><p>Try them on a desktop and a phone, side by side.</p><span class="m-arrow" aria-hidden="true">→</span>', 'lab');
+    const protoCount = (typeof appMeta !== 'undefined' && Array.isArray(appMeta)) ? appMeta.length : 9;
+    tile('m-tile-lab', `<span class="m-big">${protoCount}</span><h3>live prototypes</h3><p>Try them on a desktop and a phone, side by side.</p><span class="m-arrow" aria-hidden="true">→</span>`, 'lab');
     tile('m-tile-team', '<span class="m-pair" aria-hidden="true"><span class="m-chip">Design</span><b>+</b><span class="m-chip">Code</span></span><h3>One roof</h3><p>Lucky designs it, Venky builds it. Nothing gets lost between the two.</p>', 'about');
     const tiles = [...grid.children];
     gsap.set(tiles, { transformPerspective: 900, transformOrigin: '50% 100%' });
@@ -179,6 +182,7 @@ DevoMotion.world('modern', api => {
   q('.cta, .ghostbtn, .wlinks a, .formnote a').forEach(el => rollify(el));
   q('.servicegrid .service h3').forEach(h => rollify(h, h.closest('.service')));
   q('.picker .project strong').forEach(s => rollify(s, s.closest('.project')));
+  q('.servicegrid .service:not(a)').forEach(el => { if (!el.hasAttribute('tabindex')) el.tabIndex = 0; });
 
   /* ---------- CONTACT: success tick (H10) ---------- */
   const form = view.querySelector('form.enquiry');

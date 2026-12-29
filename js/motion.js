@@ -18,7 +18,7 @@
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const finePointer = matchMedia('(hover:hover) and (pointer:fine)').matches;
-  const CURSOR_COLORS = { landing: '#d4ad35', modern: '#5b4ff5', elegant: '#b89458', hospital: '#0b95a6', salon: '#d4607c', illus: '#e76f51', mandala: '#c8391f', interior: '#66765a', arch: '#8bbcff', funny: '#ff5d8f', kids: '#ff7a1a', auto: '#e10600', future: '#00e5ff' };
+  const CURSOR_COLORS = { landing: '#d4ad35', modern: '#1d4ed8', elegant: '#b89458', hospital: '#0b95a6', salon: '#d4607c', illus: '#e76f51', mandala: '#c8391f', interior: '#66765a', arch: '#8bbcff', funny: '#ff5d8f', kids: '#ff7a1a', auto: '#e10600', future: '#00e5ff' };
 
   const WORLDS = {};
   let lenis = null, ctx = null, tick = null, cleanup = null, current = null;
@@ -70,7 +70,9 @@
   }
 
   // Play a timeline when `trigger` scrolls in; rewind it (faster) when it scrolls out, top or bottom.
+  // In reduced-motion mode, jump straight to the end state so content stays visible without travel.
   function inOut(trigger, tl, start = 'top 86%', end = 'bottom 10%', outSpeed = 1.8) {
+    if (reduce) { tl.progress(1); return tl; }
     ScrollTrigger.create({
       trigger, scroller: view, start, end,
       onEnter: () => tl.timeScale(1).play(),
@@ -80,10 +82,11 @@
     });
     return tl;
   }
-  const tl = () => gsap.timeline({ paused: true });
+  const tl = () => gsap.timeline({ paused: !reduce });
 
   // Intro timelines wait while the language question is on screen, so they're actually seen.
   function afterDialog(t) {
+    if (reduce) { t.progress(1); return t; }
     if (!document.querySelector('.lang-dialog')) return t;
     t.pause(0);
     const mo = new MutationObserver(() => {
@@ -196,7 +199,24 @@
   /* Each world's file loads only when that world is opened, so the first visit doesn't download all ten.
      Once the home page has settled, they are fetched quietly in the background, so opening one is still instant.
      CUSTOM_ENTER lists the worlds with their own entry effect (it has to be known before their file arrives). */
-  const WORLD_FILES = ['modern', 'elegant', 'hospital', 'salon', 'illus', 'mandala', 'funny', 'kids', 'future'];   /* Architect is tower.html (FULL_WORLDS in app.js) */
+  const WORLD_FILES = ['modern', 'elegant', 'salon', 'illus', 'mandala', 'funny', 'kids', 'future'];   /* arch/auto/interior/hospital are FULL_WORLDS standalone 3D pages in app.js */
+  const WORLD_FONTS = {
+    elegant: 'Cormorant+Garamond:wght@500;700',
+    salon: 'Playfair+Display:wght@500;700',
+    illus: 'Caveat:wght@600;700&family=Patrick+Hand',
+    mandala: 'Yatra+One&family=Nunito:wght@500;700;800',
+    funny: 'Fredoka:wght@500;600;700&family=Bungee',
+    kids: 'Fredoka:wght@500;600;700&family=Baloo+2:wght@500;700;800',
+    future: 'Rajdhani:wght@500;700',
+  };
+  const loadedFonts = new Set();
+  function loadWorldFont(id) {
+    const fam = WORLD_FONTS[id]; if (!fam || loadedFonts.has(id)) return;
+    loadedFonts.add(id);
+    const l = document.createElement('link'); l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=' + fam + '&display=swap';
+    document.head.appendChild(l);
+  }
   const CUSTOM_ENTER = new Set(['elegant', 'future', 'illus']);
   const loading = {};
   const loadWorld = id => loading[id] || (loading[id] = new Promise((ok, no) => {
@@ -240,10 +260,10 @@
     fitNav(); [400, 1500].forEach(ms => setTimeout(() => current === id && fitNav(), ms));
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => current === id && fitNav());
     const w = WORLDS[id];
+    loadWorldFont(id);
     // some worlds replace the default "circle" entry with their own transition
     if (((w && w.opts.customEnter) || CUSTOM_ENTER.has(id)) && !reduce) view.classList.add('m-custom-enter');
-    if (reduce) return;
-    if (window.Lenis) {
+    if (!reduce && window.Lenis) {
       lenis = new Lenis({
         wrapper: view, content: view, lerp: 0.09, smoothWheel: true,
         prevent: n => !!(n.closest && n.closest('.family-panel, textarea, select, iframe, .menu, [data-lenis-prevent]')),
@@ -255,7 +275,7 @@
     if (w) return run(id, w);
     if (!WORLD_FILES.includes(id)) return;
     // not loaded yet: worlds with their own entry stay hidden for the moment it takes, so the circle reveal never flashes first
-    const hide = CUSTOM_ENTER.has(id);
+    const hide = !reduce && CUSTOM_ENTER.has(id);
     if (hide) view.style.visibility = 'hidden';
     const show = () => { if (hide && current === id) view.style.visibility = ''; };
     const giveUp = setTimeout(show, 2500);

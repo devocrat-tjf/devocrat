@@ -66,7 +66,9 @@ DevoMotion.world('kids', api => {
   const party = msg => {
     say(msg || 'You found the secret! 🎉', 3600); wave();
     gsap.fromTo(bolt, { y: 0 }, { y: -30, duration: 0.25, yoyo: true, repeat: 3, ease: 'power1.out' });
-    for (let i = 0; i < 12; i++) {
+    const liveBalloons = document.querySelectorAll('.m-balloon').length;
+    const count = Math.max(0, Math.min(12, 16 - liveBalloons));
+    for (let i = 0; i < count; i++) {
       const b = document.createElement('div'); b.className = 'm-balloon'; b.setAttribute('aria-hidden', 'true');
       const c = RAINBOW[i % RAINBOW.length];
       b.innerHTML = `<svg viewBox="0 0 60 110"><path d="M30 2c16 0 28 13 28 30 0 20-16 36-28 38C18 68 2 52 2 32 2 15 14 2 30 2z" fill="${c}"/><path d="M26 70h8l-4 6z" fill="${c}"/><path d="M30 76c-6 10 6 18 0 32" fill="none" stroke="${NAVY}" stroke-width="1.5"/><ellipse cx="20" cy="22" rx="5" ry="9" fill="#fff" opacity=".45"/></svg>`;
@@ -281,18 +283,18 @@ DevoMotion.world('kids', api => {
   const offers = view.querySelector('#offers');
   if (offers) {
     const wrap = document.createElement('div'); wrap.className = 'm-game'; wrap.setAttribute('data-lenis-prevent', '');
-    wrap.innerHTML = `<div class="m-game-hud"><b>⭐ <span class="m-g-score">0</span></b><b>⏱ <span class="m-g-time">30</span>s</b><b>🏆 Best <span class="m-g-best">0</span></b></div>
-      <canvas aria-label="Catch the stars game" role="img"></canvas>
-      <div class="m-game-cover"><h3>Catch the stars!</h3><p>Move the basket with your mouse, your finger or the ← → keys. Stars are 1 point, gems 2, hearts 3.</p><button type="button" class="cta m-game-play"><span class="m-game-play-t">▶ Play</span></button></div>`;
+    wrap.innerHTML = `<div class="m-game-hud"><b>Score: <span class="m-g-score">0</span></b><b>Time: <span class="m-g-time">30</span>s</b><b>Best: <span class="m-g-best">0</span></b><button type="button" class="m-g-pause" aria-pressed="false" hidden>Pause</button></div>
+      <canvas aria-label="Catch the stars game — use arrow keys, mouse, or touch to move the basket" role="img"></canvas>
+      <div class="m-game-cover"><h3>Catch the stars!</h3><p>Move the basket with your mouse, your finger or the ← → keys. Stars are 1 point, gems 2, hearts 3.</p><button type="button" class="cta m-game-play"><span class="m-game-play-t">Play</span></button></div>`;
     offers.appendChild(wrap);
-    const cv = wrap.querySelector('canvas'), g = cv.getContext('2d'), cover = wrap.querySelector('.m-game-cover'), playBtn = wrap.querySelector('.m-game-play');
+    const cv = wrap.querySelector('canvas'), g = cv.getContext('2d'), cover = wrap.querySelector('.m-game-cover'), playBtn = wrap.querySelector('.m-game-play'), pauseBtn = wrap.querySelector('.m-g-pause');
     const elScore = wrap.querySelector('.m-g-score'), elTime = wrap.querySelector('.m-g-time'), elBest = wrap.querySelector('.m-g-best');
     gooify(playBtn);
     let best = 0; try { best = +localStorage.getItem('devo-kids-best') || 0; } catch (_) {}
     elBest.textContent = best;
     const dpr = Math.min(2, devicePixelRatio || 1); let W = 0, H = 0;
     const size = () => { W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); draw(); };
-    const G = { playing: false, score: 0, time: 30, items: [], pops: [], bx: 0, target: 0, acc: 0, keys: { l: 0, r: 0 } };
+    const G = { playing: false, paused: false, score: 0, time: 30, items: [], pops: [], bx: 0, target: 0, acc: 0, keys: { l: 0, r: 0 } };
     const KINDS = [['⭐', 1, 0.75], ['💎', 2, 0.15], ['💖', 3, 0.1]];
     const draw = () => {
       const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#9fd6ff'); sky.addColorStop(1, '#e8f6ff');
@@ -311,7 +313,7 @@ DevoMotion.world('kids', api => {
       g.globalAlpha = 1;
     };
     const end = () => {
-      G.playing = false; wrap.classList.remove('m-playing');
+      G.playing = false; G.paused = false; pauseBtn.hidden = true; pauseBtn.setAttribute('aria-pressed', 'false'); pauseBtn.textContent = 'Pause'; wrap.classList.remove('m-playing');
       if (G.score > best) { best = G.score; try { localStorage.setItem('devo-kids-best', best); } catch (_) {} elBest.textContent = best; }
       cover.querySelector('h3').textContent = G.score >= 25 ? `Wow! ${G.score} points! 🌟` : G.score >= 10 ? `Great job! ${G.score} points! 🎉` : `${G.score} points — try again! 💪`;
       cover.querySelector('p').textContent = `Your best is ${best}. Can you beat it?`;
@@ -320,10 +322,17 @@ DevoMotion.world('kids', api => {
       if (G.score >= 25) party('Star catcher! 🌟');
     };
     const start = () => {
-      Object.assign(G, { playing: true, score: 0, time: 30, items: [], pops: [], acc: 0, bx: W / 2, target: W / 2 });
+      Object.assign(G, { playing: true, paused: false, score: 0, time: 30, items: [], pops: [], acc: 0, bx: W / 2, target: W / 2 });
+      pauseBtn.hidden = false; pauseBtn.setAttribute('aria-pressed', 'false'); pauseBtn.textContent = 'Pause';
       elScore.textContent = 0; elTime.textContent = 30; cover.hidden = true; wrap.classList.add('m-playing');
-      say('Go go go! ⭐', 1500);
+      say('Go go go!', 1500);
     };
+    pauseBtn.addEventListener('click', () => {
+      if (!G.playing) return;
+      G.paused = !G.paused;
+      pauseBtn.setAttribute('aria-pressed', String(G.paused));
+      pauseBtn.textContent = G.paused ? 'Resume' : 'Pause';
+    });
     playBtn.addEventListener('click', start);
     const aim = e => { const r = cv.getBoundingClientRect(); G.target = Math.max(48, Math.min(W - 48, e.clientX - r.left)); };
     cv.addEventListener('pointermove', aim); cv.addEventListener('pointerdown', aim);
@@ -332,7 +341,7 @@ DevoMotion.world('kids', api => {
     addEventListener('keydown', keyD); addEventListener('keyup', keyU); offs.push(() => { removeEventListener('keydown', keyD); removeEventListener('keyup', keyU); });
     size(); addEventListener('resize', size); offs.push(() => removeEventListener('resize', size));
     offs.push(loop(dt => {
-      if (!G.playing) return;
+      if (!G.playing || G.paused) return;
       G.time -= dt / 1000; elTime.textContent = Math.max(0, Math.ceil(G.time));
       if (G.time <= 0) { end(); draw(); return; }
       G.target = Math.max(48, Math.min(W - 48, G.target + (G.keys.r - G.keys.l) * dt * 0.6));

@@ -53,7 +53,7 @@ body.m-cursor-on.m-text .m-cursor-dot{opacity:0}
 .m-rail button:hover .m-lab,.m-rail button:focus-visible .m-lab{opacity:1;transform:none}
 .m-rail .m-lab{position:absolute;right:100%;margin-right:10px;padding:6px 10px;border-radius:999px;background:var(--surface,#fff);box-shadow:0 6px 24px #0000001a;pointer-events:none}
 .m-rail button{position:relative}
-.m-rail button.on{opacity:1;color:var(--accent,#5b4ff5)}
+.m-rail button.on{opacity:1;color:var(--accent,#1d4ed8)}
 .m-rail button.on .m-tick{transform:scaleX(2.25)}
 body.overlay-open .m-rail{opacity:0;pointer-events:none}
 @media (max-width:1199px){.m-rail{display:none}}
@@ -90,18 +90,18 @@ body.overlay-open .m-rail{opacity:0;pointer-events:none}
 /* Bento services (L6) */
 #worldView.theme-modern .servicegrid.m-bento{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(170px,auto);gap:16px}
 #worldView.theme-modern .m-bento>.service{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;min-width:0;text-decoration:none;color:inherit}
-#worldView.theme-modern .m-bento>.service:nth-child(1){grid-column:span 2;grid-row:span 2;background:linear-gradient(140deg,#5b4ff5,#3a2fd0 55%,#10b8a6);color:#fff;border-color:transparent}
+#worldView.theme-modern .m-bento>.service:nth-child(1){grid-column:span 2;grid-row:span 2;background:linear-gradient(140deg,#1d4ed8,#1e40af 55%,#10b8a6);color:#fff;border-color:transparent}
 #worldView.theme-modern .m-bento>.service:nth-child(1) h3{font-size:clamp(1.8rem,3vw,2.6rem);color:#fff}
 #worldView.theme-modern .m-bento>.service:nth-child(1) p{color:#ffffffd9;font-size:1.05rem;max-width:34ch}
 #worldView.theme-modern .m-bento>.service:nth-child(1) .num{color:#ffffffb0}
 #worldView.theme-modern .m-bento>.service:nth-child(2){grid-column:span 2}
 #worldView.theme-modern .m-bento>.m-tile-team{grid-column:span 3}
-#worldView.theme-modern .m-tile .m-big{font:700 clamp(3.4rem,6vw,5rem)/.9 "Space Grotesk",sans-serif;background:linear-gradient(120deg,#5b4ff5,#10b8a6);-webkit-background-clip:text;background-clip:text;color:transparent}
+#worldView.theme-modern .m-tile .m-big{font:700 clamp(3.4rem,6vw,5rem)/.9 "Space Grotesk",sans-serif;background:linear-gradient(120deg,#1d4ed8,#10b8a6);-webkit-background-clip:text;background-clip:text;color:transparent}
 #worldView.theme-modern .m-tile{position:relative;cursor:pointer}
-#worldView.theme-modern .m-tile .m-arrow{position:absolute;top:18px;right:20px;font-size:22px;color:#5b4ff5;transition:transform .3s}
+#worldView.theme-modern .m-tile .m-arrow{position:absolute;top:18px;right:20px;font-size:22px;color:#1d4ed8;transition:transform .3s}
 #worldView.theme-modern .m-tile:hover .m-arrow{transform:translateX(6px)}
 #worldView.theme-modern .m-pair{display:flex;align-items:center;gap:10px;margin-bottom:auto}
-#worldView.theme-modern .m-pair .m-chip{font-weight:600;padding:8px 14px;border-radius:999px;background:#5b4ff514;color:#3a2fd0}
+#worldView.theme-modern .m-pair .m-chip{font-weight:600;padding:8px 14px;border-radius:999px;background:#1d4ed814;color:#1e40af}
 #worldView.theme-modern .m-pair .m-chip:last-child{background:#10b8a61a;color:#0b8a7c}
 #worldView.theme-modern .m-pair b{color:#8a8cab}
 @media (max-width:900px){
@@ -120,7 +120,7 @@ body.overlay-open .m-rail{opacity:0;pointer-events:none}
 .m-tick-panel[hidden]{display:none}
 .m-tick-panel svg{width:104px;height:104px;margin-bottom:6px}
 .m-tick-ring{fill:none;stroke:var(--accent2,#10b8a6);stroke-width:5;stroke-dasharray:1;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%}
-.m-tick-mark{fill:none;stroke:var(--accent,#5b4ff5);stroke-width:8;stroke-dasharray:1;stroke-linecap:round;stroke-linejoin:round}
+.m-tick-mark{fill:none;stroke:var(--accent,#1d4ed8);stroke-width:8;stroke-dasharray:1;stroke-linecap:round;stroke-linejoin:round}
 .m-tick-panel strong{font-size:1.3rem}
 .m-tick-panel span{opacity:.75}
 
@@ -544,6 +544,19 @@ body.m-cursor-on:not(.m-text) .m-blob{opacity:1}
 #worldView .m-amb.m-on span{display:inline-block;animation:m-ring 1.6s ease-in-out infinite}
 @keyframes m-ring{0%,100%{rotate:0deg}20%{rotate:14deg}40%{rotate:-10deg}60%{rotate:6deg}}
 
+/* ---------- 2026-12 polish: PNG export, Pause, torch reveal, inline SVG icons ---------- */
+#worldView.theme-illus .m-pad-save{font-size:15px;padding:4px 12px;background:#ffd166;color:#243b4a;border:2px solid #243b4a;border-radius:10px;box-shadow:2px 3px 0 #243b4a;cursor:pointer;min-height:36px}
+#worldView .m-rangoli-save{font:800 14px "Nunito",sans-serif;padding:10px 18px;background:#f2a516;color:#2a1f4d;border:2px solid #2a1f4d;border-radius:999px;box-shadow:3px 3px 0 #2a1f4d;cursor:pointer;min-height:44px}
+#worldView .m-rangoli-save:hover{background:#fffaf0}
+#worldView .m-g-pause{min-height:32px;padding:0 12px;border-radius:999px;border:2px solid #fff;background:#ff7a1a;color:#fff;font:800 13px "Baloo 2",sans-serif;cursor:pointer}
+#worldView .m-g-pause[hidden]{display:none}
+#worldView .m-torch-reveal{position:relative;z-index:5;margin-top:10px;min-height:44px}
+#worldView .m-torch.m-torch-lit .m-torch-dark{opacity:0!important;pointer-events:none;transition:opacity .3s}
+#worldView .m-torch.m-torch-lit .m-secret{opacity:1!important;color:#00e5ff}
+.ico-svg{width:1.15em;height:1.15em;display:inline-block;vertical-align:-.18em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#worldView .project .pico .ico-svg{width:28px;height:28px}
+#worldView .highlights .service i .ico-svg{width:24px;height:24px}
+
 /* Paint trail (C7) */
 .m-trail{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:23;mix-blend-mode:multiply}
 /* Sound switch (N2) */
@@ -560,7 +573,7 @@ body.m-cursor-on:not(.m-text) .m-blob{opacity:1}
 #worldView .service > i .m-ico{display:block;width:1.15em;height:1.15em;overflow:visible}
 #worldView .m-offer-ico{display:grid;place-items:center;width:60px;height:60px;margin:0 auto 14px;font-style:normal}
 #worldView .m-offer-ico .m-ico{width:64%;height:64%;overflow:visible}
-#worldView.theme-modern .m-offer-ico{border-radius:16px;background:linear-gradient(135deg,#5b4ff5,#10b8a6);color:#fff}
+#worldView.theme-modern .m-offer-ico{border-radius:16px;background:linear-gradient(135deg,#1d4ed8,#10b8a6);color:#fff}
 #worldView.theme-elegant .m-offer-ico{width:64px;height:64px}#worldView.theme-elegant .m-offer-ico .m-ico{width:100%;height:100%}
 #worldView.theme-hospital .m-offer-ico{border-radius:50%;background:#e6f7f8;color:#0b95a6}
 #worldView.theme-salon .m-offer-ico{border-radius:50%;background:#1f2a44;color:#e2c27a}

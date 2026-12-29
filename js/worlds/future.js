@@ -234,8 +234,15 @@ DevoMotion.world('future', api => {
   });
   // now and then a visible title glitches by itself
   let idleT = 0;
-  const idle = () => { const vis = glitchers.filter(h => { const r = h.getBoundingClientRect(); return r.top > 60 && r.bottom < innerHeight; }); if (vis.length) { const h = vis[Math.floor(Math.random() * vis.length)]; h.classList.add('m-glitching'); setTimeout(() => h.classList.remove('m-glitching'), 300); } idleT = setTimeout(idle, rnd(5000, 9000)); };
-  idleT = setTimeout(idle, 6000); offs.push(() => { clearTimeout(idleT); glitchers.forEach(h => clearTimeout(h._gt)); });
+  const idle = () => {
+    if (!document.hidden && !reduce) {
+      const vis = glitchers.filter(h => { const r = h.getBoundingClientRect(); return r.top > 60 && r.bottom < innerHeight; });
+      if (vis.length) { const h = vis[Math.floor(Math.random() * vis.length)]; h.classList.add('m-glitching'); setTimeout(() => h.classList.remove('m-glitching'), 300); }
+    }
+    idleT = setTimeout(idle, rnd(5000, 9000));
+  };
+  if (!reduce) idleT = setTimeout(idle, 6000);
+  offs.push(() => { clearTimeout(idleT); glitchers.forEach(h => clearTimeout(h._gt)); });
   q('.wsection > .kicker, .wsection .labhead .kicker, .aboutgrid .kicker, .contactgrid .kicker, .wsection .wsub, .about-lead, .labnote, .formnote').forEach(el => inOut(el, tl().from(el, { opacity: 0, x: -16, duration: 0.5, ease: 'power2.out' })));
 
   /* ---------- SERVICES: HUD bento grid (L6, Futuristic version) ---------- */
@@ -251,7 +258,12 @@ DevoMotion.world('future', api => {
     // order: big service, wide service, clock, radar, service, wide service, tagline
     const order = [svcs[0], svcs[1], clock, radar, svcs[2], svcs[3], tag].filter(Boolean);
     order.forEach((el, i) => { el.classList.add('m-b' + i); grid.appendChild(el); });
-    const tick = () => { const d = new Date(); clock.querySelector('.m-clock').textContent = d.toTimeString().slice(0, 8); clock.querySelector('.m-clock-bar i').style.transform = `scaleX(${(d.getSeconds() / 59).toFixed(3)})`; };
+    let clockVis = true;
+    const tick = () => { if (document.hidden || !clockVis) return; const d = new Date(); clock.querySelector('.m-clock').textContent = d.toTimeString().slice(0, 8); clock.querySelector('.m-clock-bar i').style.transform = `scaleX(${(d.getSeconds() / 59).toFixed(3)})`; };
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(es => { clockVis = es.some(e => e.isIntersecting); if (clockVis) tick(); });
+      io.observe(grid); offs.push(() => io.disconnect());
+    }
     tick(); const clockT = setInterval(tick, 1000); offs.push(() => clearInterval(clockT));
     const tiles = [...grid.children];
     tiles.forEach(t => { t.dataset.mTamed = '1'; });
@@ -272,6 +284,14 @@ DevoMotion.world('future', api => {
     layer.innerHTML = T.secrets.map((s, i) => `<span class="m-secret" style="left:${spots[i % spots.length][0]}%;top:${spots[i % spots.length][1]}%">${s}</span>`).join('') + '<div class="m-torch-dark"></div>';
     offers.appendChild(layer);
     const hint = document.createElement('p'); hint.className = 'm-torch-hint wsub'; hint.textContent = T.hint; offers.appendChild(hint);
+    const revBtn = document.createElement('button'); revBtn.type = 'button'; revBtn.className = 'ghostbtn m-torch-reveal'; revBtn.setAttribute('aria-pressed', 'false'); revBtn.textContent = 'Reveal all classified notes'; offers.appendChild(revBtn);
+    revBtn.addEventListener('click', () => {
+      const on = offers.classList.toggle('m-torch-lit');
+      revBtn.setAttribute('aria-pressed', String(on));
+      revBtn.textContent = on ? 'Hide classified notes' : 'Reveal all classified notes';
+      layer.setAttribute('aria-hidden', String(!on));
+    });
+    if (reduce) { offers.classList.add('m-torch-lit'); revBtn.setAttribute('aria-pressed', 'true'); revBtn.textContent = 'Hide classified notes'; layer.setAttribute('aria-hidden', 'false'); }
     const pos = { x: 0.5, y: 0.5 }, aim = { x: 0.5, y: 0.5 }; let user = false, userT = 0;
     const onMove = e => { const r = offers.getBoundingClientRect(); aim.x = (e.clientX - r.left) / r.width; aim.y = (e.clientY - r.top) / r.height; user = true; userT = performance.now(); };
     offers.addEventListener('pointermove', onMove); offers.addEventListener('pointerdown', onMove);

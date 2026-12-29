@@ -140,9 +140,9 @@ DevoMotion.world('funny', api => {
   const sGrid = view.querySelector('#services .servicegrid');
   if (sGrid) {
     const bar = document.createElement('div'); bar.className = 'm-shuffle-bar';
-    bar.innerHTML = `<button type="button" class="m-shuffle" data-v3decorated="1">🎲 Shuffle the cards</button><span class="m-shake-hint">${coarse ? 'Or just shake your phone! 📳' : 'On a phone? Shake it! 📳'}</span>`;
+    bar.innerHTML = `<button type="button" class="m-shuffle" data-v3decorated="1">Shuffle the cards</button><span class="m-shake-hint">${coarse ? 'Or shake your phone (tap Shuffle on iPhone if shake is blocked).' : 'On a phone? Shake it!'}</span>`;
     sGrid.before(bar);
-    const toast = document.createElement('p'); toast.className = 'm-toast'; toast.setAttribute('role', 'status'); bar.appendChild(toast);
+    const toast = document.createElement('p'); toast.className = 'm-toast'; toast.setAttribute('role', 'status'); toast.setAttribute('aria-live', 'polite'); bar.appendChild(toast);
     const LINES = ['Shuffled! 🎲', 'Wheee! 🌀', 'New order, same great stuff! ✨', 'Boing! 🤸', 'Again? Again! 🔁'];
     let n = 0, busy = false;
     const shuffle = () => {

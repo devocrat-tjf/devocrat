@@ -184,8 +184,8 @@ DevoMotion.world('illus', api => {
   if (offers) {
     const pad = document.createElement('div'); pad.className = 'm-pad'; pad.setAttribute('data-lenis-prevent', '');
     const COLS = [[INK, 'Ink'], [CORAL, 'Coral'], [TEAL, 'Teal'], [SUN, 'Highlighter']];
-    pad.innerHTML = `<div class="m-pad-top"><span class="m-pad-title">While you wait, doodle something ✎</span>
-      <div class="m-pad-tools">${COLS.map(([c, n], i) => `<button type="button" data-c="${c}" aria-label="${n}" aria-pressed="${i === 0}" style="--c:${c}" data-v3decorated="1"></button>`).join('')}<button type="button" class="m-pad-clear" data-v3decorated="1">Clear</button></div></div>
+    pad.innerHTML = `<div class="m-pad-top"><span class="m-pad-title">While you wait, doodle something</span>
+      <div class="m-pad-tools">${COLS.map(([c, n], i) => `<button type="button" data-c="${c}" aria-label="${n} pen" aria-pressed="${i === 0}" style="--c:${c}" data-v3decorated="1"></button>`).join('')}<button type="button" class="m-pad-save" aria-label="Download doodle as PNG" data-v3decorated="1">Save PNG</button><button type="button" class="m-pad-clear" aria-label="Clear doodle pad" data-v3decorated="1">Clear</button></div></div>
       <div class="m-pad-sheet"><canvas aria-label="Doodle pad" role="img"></canvas><span class="m-pad-empty" aria-hidden="true">draw here</span></div>`;
     offers.appendChild(pad);
     const cv = pad.querySelector('canvas'), c2 = cv.getContext('2d'), empty = pad.querySelector('.m-pad-empty');
@@ -214,7 +214,13 @@ DevoMotion.world('illus', api => {
     pad.querySelectorAll('[data-c]').forEach(b => b.addEventListener('click', () => {
       col = b.dataset.c; pad.querySelectorAll('[data-c]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
     }));
+    pad.querySelector('.m-pad-save').addEventListener('click', () => {
+      const out = document.createElement('canvas'); out.width = cv.width; out.height = cv.height;
+      const g2 = out.getContext('2d'); g2.fillStyle = '#fffdf6'; g2.fillRect(0, 0, out.width, out.height); g2.drawImage(cv, 0, 0);
+      const a = document.createElement('a'); a.download = 'devocrat-doodle.png'; a.href = out.toDataURL('image/png'); a.click();
+    });
     pad.querySelector('.m-pad-clear').addEventListener('click', () => {
+      if (reduce) { c2.clearRect(0, 0, cv.width, cv.height); empty.classList.remove('m-gone'); return; }
       gsap.to(cv, { opacity: 0, duration: 0.25, onComplete() { c2.clearRect(0, 0, cv.width, cv.height); empty.classList.remove('m-gone'); gsap.to(cv, { opacity: 1, duration: 0.2 }); } });
     });
     inOut(pad, tl().from(pad, { opacity: 0, y: 30, rotation: -1.5, duration: 0.7, ease: 'back.out(1.6)' }), 'top 88%');

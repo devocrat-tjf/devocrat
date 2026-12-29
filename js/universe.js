@@ -64,7 +64,7 @@ const dustMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blendi
 /* The stars are generated in slices (a few ms per frame) while the intro plays, instead of all at once before the first
    frame; they are added to the galaxy when complete. Phones get fewer, slightly brighter stars. */
 function* genGalaxy(){
- const N=small?620000:3620000,ND=small?70000:300000,DB=small?.36:.19; // DB keeps the dense field from over-exposing
+ const N=small?320000:1200000,ND=small?35000:120000,DB=small?.44:.28; // DB keeps the dense field luminous at tuned star counts
  // typed arrays: millions of stars would be far too slow and memory-hungry as plain arrays
  const pos=new Float32Array(N*3),col=new Float32Array(N*3),siz=new Float32Array(N),dpos=new Float32Array(ND*3),dcol=new Float32Array(ND*3),dsiz=new Float32Array(ND);let nS=0;
  const C=h=>new THREE.Color(h),cCore=C('#ffd89a'),cCream=C('#fff1d6'),cWarm=C('#f3c98f'),cLav=C('#c4cbff'),cBlue=C('#86a2ff'),cPink=C('#ff6aa8'),cRose=C('#ff9ad0'),cIce=C('#dfe8ff'),cTeal=C('#5ff0e0'),cGold=C('#ffc95c'),cViolet=C('#b07cff'),cAqua=C('#7fd4ff'),cCoral=C('#ff8a6b'),c=new THREE.Color();
@@ -235,9 +235,9 @@ class City{
  }
 }
 const THEMES={
- modern:{ground:['#e4e7fb','#c9cef2'],block(c,n,u,r){const k=r();
-  if(k<.62){const w=u*(.09+r()*.08),h=u*(.22+r()*.5),p=[[G.box(w,h,w),pick(r,['#6c5ce7','#8f86f0','#f4f5ff','#2d2a4a','#5b4ff5'])]];for(let y=h*.15;y<h*.95;y+=u*.06)p.push([at(G.box(w*1.04,u*.012,w*1.04),0,y),'#9ef5e5','glow']);c.put(p,n)}
-  else if(k<.84){const rr=u*(.04+r()*.035),h=u*(.28+r()*.45);c.put([[G.cyl(rr,rr*1.15,h,12),'#e3e6ff'],[at(G.cyl(rr*1.06,rr*1.06,u*.018,12),0,h*.88),'#9ef5e5','glow'],[at(G.sph(rr*.7),0,h),'#6c5ce7']],n)}
+ modern:{ground:['#e3ebf8','#c4d3ec'],block(c,n,u,r){const k=r();
+  if(k<.62){const w=u*(.09+r()*.08),h=u*(.22+r()*.5),p=[[G.box(w,h,w),pick(r,['#1d4ed8','#3b82f6','#f4f7fc','#1e293b','#2563eb'])]];for(let y=h*.15;y<h*.95;y+=u*.06)p.push([at(G.box(w*1.04,u*.012,w*1.04),0,y),'#9ef5e5','glow']);c.put(p,n)}
+  else if(k<.84){const rr=u*(.04+r()*.035),h=u*(.28+r()*.45);c.put([[G.cyl(rr,rr*1.15,h,12),'#e0ecfc'],[at(G.cyl(rr*1.06,rr*1.06,u*.018,12),0,h*.88),'#9ef5e5','glow'],[at(G.sph(rr*.7),0,h),'#1d4ed8']],n)}
   else c.put([[G.cyl(u*.01,u*.01,u*.05,5),'#5a4a3a'],[at(G.sph(u*.05,8,6),0,u*.07),'#5fcf9b']],n)}},
  elegant:{ground:['#efe5d6','#dccbb2'],block(c,n,u,r){const k=r();
   if(k<.3){const p=[[G.box(u*.34,u*.04,u*.22),'#d9c7ad'],[at(G.box(u*.3,u*.14,u*.16),0,u*.04),'#f6efe4'],[at(G.box(u*.34,u*.02,u*.22),0,u*.18),'#d9c7ad'],[at(G.roof(u*.32,u*.07,u*.2),0,u*.2),'#f3eadb']];
@@ -308,7 +308,7 @@ const THEMES={
 
 /* Terrain palette per world: sea, shore, lowland→highland, rock, snow, roads, lights, landmark colours */
 const PAL={
- modern:{sea:['#23358f','#5e9bff'],sand:'#ecebff',land:['#d9dcfb','#a59ded'],rock:'#7b6fd6',snow:'#ffffff',road:'#c9ccee',glow:'#9ef5e5',lm:['#f4f5ff','#6c5ce7','#9ef5e5']},
+ modern:{sea:['#163a70','#4c8ee6'],sand:'#e8f0fc',land:['#d5e5fb','#8cb8f5'],rock:'#3b82f6',snow:'#ffffff',road:'#c4d3ec',glow:'#9ef5e5',lm:['#f4f7fc','#1d4ed8','#9ef5e5']},
  elegant:{sea:['#1f444d','#5f9ea0'],sand:'#efe3c8',land:['#d8c9a3','#a8956a'],rock:'#8a7356',snow:'#fffaf0',road:'#e9dcc2',glow:'#ffd58a',lm:['#f6efe4','#efe6d8','#ffd58a']},
  hospital:{sea:['#06606d','#5fd3dc'],sand:'#f2fbf8',land:['#cdeee3','#8fd1b8'],rock:'#78a89a',snow:'#ffffff',road:'#ffffff',glow:'#9ff3ff',lm:['#ffffff','#e9f8fa','#e5383b']},
  salon:{sea:['#222c55','#7d9be0'],sand:'#f6e3ea',land:['#efc9d7','#c98aa8'],rock:'#6e5a7a',snow:'#ffffff',road:'#3a3f55',glow:'#ffd27a',lm:['#22304a','#f7c6d6','#ffd27a']},
