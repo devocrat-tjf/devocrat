@@ -101,6 +101,7 @@ function worldPage(w,id){
  const c=WORLD_COPY[id]||WORLD_COPY.modern;
  const ab=ABOUT[id]||ABOUT.modern;
  const person=(role,name,num)=>`<div class="person"><small>${role}</small><strong>${name}</strong><br><a href="tel:+91${num}">${num}</a></div>`;
+ const famCard=k=>{const [n,aka,role,tel]=TEAM_ROLES[k];return `<div class="fam-row">${avatar(id,k)}${person(role.toUpperCase(),`${n.toUpperCase()} ${aka}`,tel)}</div>`};
  return `
  <header class="worldnav"><button class="ghostbtn backbtn" onclick="closeWorld()" aria-label="Back to all worlds">← <span class="long" data-k="0">All worlds</span></button><div class="wbrand"><span class="wlogo" role="img" aria-label="DEVOCRAT"></span><small>THE JOINT FAMILY · ${w.tag}</small></div>
   <nav class="wlinks" aria-label="Sections"><a href="#about" data-go="about" data-k="1">About</a><a href="#services" data-go="services" data-k="2">Services</a><a href="#lab" data-go="lab" data-k="3">Prototypes</a><a href="#offers" data-go="offers" data-k="4">Offers</a><a href="#contact" data-go="contact" data-k="5">Discuss</a></nav>
@@ -119,17 +120,26 @@ function worldPage(w,id){
   <p class="about-lead">${ab.lead}</p>${ab.p.map(t=>`<p class="wsub">${t}</p>`).join('')}</div>
   <div class="highlights">${ab.cards.map(([t,d],k)=>`<article class="service"><i>${(HIGHLIGHT_ICONS[id]||HIGHLIGHT_ICONS.modern)[k]}</i><h3>${t}</h3><p>${d}</p></article>`).join('')}</div></div></section>
  <section class="wsection" id="contact"><div class="contactgrid"><div><div class="kicker">DISCUSS</div><h2>${c.contact}</h2><p class="wsub">Have an idea, a problem to solve, or a product that needs a fresh start? Tell us about it — we’ll get back to you personally.</p>${teamRow(id)}</div>
-  <form class="contact-card enquiry" onsubmit="return sendEnquiry(this,event)"><label>Your name<input name="name" required autocomplete="name"></label><label>Phone / WhatsApp<input name="phone" type="tel" required autocomplete="tel" inputmode="tel"></label>
+  <form class="contact-card enquiry" onsubmit="return sendEnquiry(this,event)"><input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0"><label>Your name<input name="name" required autocomplete="name"></label><label>Phone / WhatsApp<input name="phone" type="tel" required autocomplete="tel" inputmode="tel"></label>
    <label>What do you want to build?<select name="kind"><option>Website</option><option>Web app</option><option>Mobile app</option><option>Custom software</option><option>Not sure yet</option></select></label>
-   <label>Tell us about your idea<textarea name="msg" rows="4" required></textarea></label><div class="sendrow"><button class="cta" type="submit" value="whatsapp"><span data-k="7">Send message</span></button><button class="ghostbtn mailbtn" type="submit" value="email">✉ Send by email</button></div><small class="formnote">“Send message” opens WhatsApp · “Send by email” opens your email app to <a href="mailto:${ENQUIRY_EMAIL}">${ENQUIRY_EMAIL}</a></small></form></div></section>
- <footer class="footer"><span>DEVOCRAT — The Joint Family</span></footer>
- <div class="family-scrim" onclick="toggleFamily(false)"></div><aside class="family-panel" id="familyPanel" aria-label="Meet the family"><button class="ghostbtn closefamily" onclick="toggleFamily(false)" aria-label="Close">✕</button><div class="kicker">THE JOINT FAMILY</div><h2>Meet the family.</h2><p>Design meets development — two creative minds, one shared mission: build digital experiences people remember.</p><div class="contact-card"><div class="fam-row">${avatar(id,'des')}${person('DESIGN DIRECTOR','MANOJ aka Lucky','7418566607')}</div><div class="fam-row">${avatar(id,'dev')}${person('CODE CRAFTER','VENKATESH KUMAR aka Venky','6383941862')}</div></div></aside>`;
+   <label>Tell us about your idea<textarea name="msg" rows="4" required></textarea></label><div class="sendrow"><button class="cta" type="submit" value="whatsapp"><span data-k="7">Send message</span></button><button class="ghostbtn mailbtn" type="submit" value="email">✉ Send by email</button></div><small class="formnote">“Send message” opens WhatsApp · “Send by email” opens your email app to <a href="mailto:${ENQUIRY_EMAIL}">${ENQUIRY_EMAIL}</a></small><p class="formstatus" aria-live="polite" style="margin:8px 0 0;font-size:12px;color:var(--accent2)"></p></form></div></section>
+ <footer class="footer"><span>DEVOCRAT — The Joint Family · Every client is a family here</span><span>Developed by Devocrat · <a href="privacy.html" style="text-decoration:underline">Privacy</a></span></footer>
+ <div class="family-scrim" onclick="toggleFamily(false)"></div><aside class="family-panel" id="familyPanel" aria-label="Meet the family"><button class="ghostbtn closefamily" onclick="toggleFamily(false)" aria-label="Close">✕</button><div class="kicker">THE JOINT FAMILY</div><h2>Meet the family.</h2><p>Design meets development — two creative minds, one shared mission: build digital experiences people remember.</p><div class="contact-card">${famCard('des')}${famCard('dev')}</div></aside>`;
 }
 function sendEnquiry(f,ev){
  const via=(ev&&ev.submitter||document.activeElement||{}).value==='email'?'email':'whatsapp';
- const d=new FormData(f),t=`Hi DEVOCRAT! I'm ${d.get('name')} (${d.get('phone')}).\nI want to build: ${d.get('kind')}.\n\n${d.get('msg')}`;
- if(via==='email')location.href='mailto:'+ENQUIRY_EMAIL+'?subject='+encodeURIComponent('New enquiry: '+d.get('kind')+' — '+d.get('name'))+'&body='+encodeURIComponent(t);
- else window.open('https://wa.me/'+ENQUIRY_WHATSAPP+'?text='+encodeURIComponent(t),'_blank','noopener');
+ const d=new FormData(f),st=f.querySelector('.formstatus');
+ if(d.get('website'))return false;
+ const name=String(d.get('name')||'').trim(),phone=String(d.get('phone')||'').trim(),kind=String(d.get('kind')||'').trim(),msg=String(d.get('msg')||'').trim();
+ if(!name||!phone||!msg){if(st)st.textContent='Please fill in your name, phone, and message.';return false}
+ const t=`Hi DEVOCRAT! I'm ${name} (${phone}).\nI want to build: ${kind}.\n\n${msg}`;
+ if(via==='email'){
+  location.href='mailto:'+ENQUIRY_EMAIL+'?subject='+encodeURIComponent('New enquiry: '+kind+' — '+name)+'&body='+encodeURIComponent(t);
+  if(st)st.textContent='Opening your email app… If nothing opens, email '+ENQUIRY_EMAIL+'.';
+ }else{
+  const w=window.open('https://wa.me/'+ENQUIRY_WHATSAPP+'?text='+encodeURIComponent(t),'_blank','noopener,noreferrer');
+  if(st)st.textContent=w?'Opening WhatsApp…':'Popup blocked — please allow popups or use “Send by email” ('+ENQUIRY_EMAIL+').';
+ }
  return false;
 }
 function toggleMenu(force){const n=view.querySelector('.worldnav');if(!n)return;const open=force===undefined?!n.classList.contains('menu-open'):force;n.classList.toggle('menu-open',open);document.body.classList.toggle('overlay-open',open);n.querySelector('.menubtn')?.setAttribute('aria-expanded',open)}
@@ -140,13 +150,14 @@ const LABEL_EN=['All worlds','About','Services','Prototypes','Offers','Discuss',
 const LANG_KEY='devocrat-label-lang';
 const desktopUI=()=>matchMedia('(hover: hover) and (pointer: fine)').matches;
 const langByCode=c=>LANGS.find(l=>l.c===c);
-// English, unknown, or a language with no usable labels → the Tamil default
-function labelLang(code){const l=langByCode(code);return l&&l.l?l:langByCode('ta')}
+// Return the selected language only if it has labels; English keeps plain English labels.
+function labelLang(code){const l=langByCode(code);return l&&l.l?l:null}
 let visitLang=null; // choice for this world visit when the visitor didn't ask us to remember it
 function readLang(){try{return localStorage.getItem(LANG_KEY)}catch(_){return null}}
 function saveLang(c){try{localStorage.setItem(LANG_KEY,c)}catch(_){}}
 function applyLabels(){
- if(!desktopUI())return;const lang=labelLang(visitLang||readLang()||'ta');
+ if(!desktopUI())return;const lang=labelLang(visitLang||readLang()||'en');
+ if(!lang)return;
  view.querySelectorAll('[data-k]').forEach(el=>{const k=+el.dataset.k,en=LABEL_EN[k],loc=lang.l[k];
   if(!el.dataset.en){el.dataset.en=el.textContent.trim();}
   el.classList.add('swap');el.setAttribute('aria-label',en);
@@ -159,7 +170,8 @@ const COUNTRY_PTS=[[28.39,84.12,'ne'],[23.68,90.36,'bn'],[30.38,69.35,'ur'],[7.8
 function nearest(lat,lon,pts){let b=null,bd=1e9;for(const [a,o,c] of pts){const d=(a-lat)**2+((o-lon)*Math.cos(lat*Math.PI/180))**2;if(d<bd){bd=d;b=c}}return b}
 function langFromPosition(lat,lon){const inIndia=lat>6&&lat<37.5&&lon>68&&lon<97.5;return inIndia?nearest(lat,lon,STATE_PTS):nearest(lat,lon,COUNTRY_PTS)}
 function askLanguage(done){
- const opts=LANGS.map(l=>`<option value="${l.c}">${l.nat}${l.nat!==l.n?' — '+l.n:''}</option>`).join('');
+ const available=LANGS.filter(l=>l.c==='en'||l.l);
+ const opts=available.map(l=>`<option value="${l.c}">${l.nat}${l.nat!==l.n?' — '+l.n:''}</option>`).join('');
  const d=document.createElement('div');d.className='lang-dialog';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','langTitle');
  d.innerHTML=`<div class="lang-card"><div class="lang-kicker">DEVOCRAT</div><h2 id="langTitle">A quick question before visiting</h2>
   <p>Which language do you speak? Choose from the list, or let us work it out from your location.</p>
@@ -175,12 +187,12 @@ function askLanguage(done){
  const finish=c=>{if(d.querySelector('#langRemember').checked)saveLang(c);visitLang=c;d.remove();document.body.classList.remove('overlay-open');done()};
  d.addEventListener('click',e=>{const a=e.target.closest('[data-act]')?.dataset.act;if(!a)return;
   if(a==='ok')finish(pick.value);
-  else if(a==='cancel')finish('ta');
+  else if(a==='cancel')finish('en');
   else if(a==='geo'){if(!navigator.geolocation){status.textContent='Location is not available here — please pick from the list.';return}
    status.textContent='Finding your location…';
-   navigator.geolocation.getCurrentPosition(p=>{const c=langFromPosition(p.coords.latitude,p.coords.longitude)||'ta';pick.value=c;status.textContent='We picked '+(langByCode(c)?.n||'Tamil')+' — press Continue, or change it.'},
+   navigator.geolocation.getCurrentPosition(p=>{const c=langFromPosition(p.coords.latitude,p.coords.longitude)||'en';pick.value=c;status.textContent='We picked '+(langByCode(c)?.n||'English')+' — press Continue, or change it.'},
     ()=>{status.textContent='Could not get your location — please pick from the list.'},{timeout:10000,maximumAge:600000})}});
- d.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();finish('ta')}});
+ d.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();finish('en')}});
 }
 function prepareLabels(){requestAnimationFrame(fitBrand);if(!desktopUI())return;visitLang=null;if(readLang()){applyLabels();fitBrand();return}askLanguage(()=>{applyLabels();fitBrand()})}
 
@@ -482,35 +494,19 @@ function loadApp(id){const a=appMeta.find(x=>x.id===id);if(!a)return;const d=doc
 function observeLab(){if(labObserver){labObserver.disconnect();labObserver=null}const lab=document.getElementById('lab');if(!lab)return;if(!('IntersectionObserver' in window)){loadApp(currentApp);return}labObserver=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){loadApp(currentApp);if(labObserver){labObserver.disconnect();labObserver=null}}},{rootMargin:'300px'});labObserver.observe(lab);}
 addEventListener('message',e=>{if(e.data!=='devocrat-load-mobile')return;const m=document.getElementById('mobilePreview');if(m&&e.source===m.contentWindow){mobileOn=true;setFrame(m,currentApp,true)}});
 function reloadPreviews(){loadApp(currentApp)}
-/* Previews are same-origin documents: hide their system cursor and drive the custom cursor from inside them. */
+/* Previews are same-origin documents: hide their system cursor so motion.js's dot+ring cursor shows seamlessly. */
 function hookFrame(f){try{const d=f.contentDocument;if(!d||d.__devocratCursor)return;d.__devocratCursor=1;
  const st=d.createElement('style');st.textContent='@media (hover:hover) and (pointer:fine){html,body,*,*::before,*::after{cursor:none!important}}';(d.head||d.documentElement).appendChild(st);
- const c=document.getElementById('cursorCore'),sel='a,button,input,select,textarea,label,summary,[role=button],[onclick]';
- d.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const r=f.getBoundingClientRect();c.style.translate=(r.left+e.clientX)+'px '+(r.top+e.clientY)+'px'},{passive:true});
- d.addEventListener('pointerover',e=>document.body.classList.toggle('cursor-hover',!!(e.target.closest&&e.target.closest(sel))));
 }catch(_){}}
 function toggleFamily(force){const p=document.getElementById('familyPanel');if(!p)return;const open=force===undefined?!p.classList.contains('open'):force;if(open===p.classList.contains('open'))return;
  p.classList.toggle('open',open);document.body.classList.toggle('overlay-open',open);view.querySelector('.family-scrim')?.classList.toggle('open',open);const b=view.querySelector('.familybtn');if(b)b.setAttribute('aria-expanded',open);
  if(open)p.querySelector('.closefamily')?.focus({preventScroll:true});else b?.focus({preventScroll:true});}
 
-/* Style-aware cursor, hover response and tap/click graphics. */
-const core=document.getElementById('cursorCore'),fx=document.getElementById('fx');let mx=-100,my=-100;
-document.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mx=e.clientX;my=e.clientY;core.style.translate=mx+'px '+my+'px';}});   /* translate, not left/top: moving it no longer re-lays-out the page on every mouse move */
-document.addEventListener('pointerover',e=>{if(e.target.closest('button,a,.world,.project,select'))document.body.classList.add('cursor-hover')});
-document.addEventListener('pointerout',e=>{if(e.target.closest('button,a,.world,.project,select'))document.body.classList.remove('cursor-hover')});
+/* Click / tap burst feedback + Escape handler. (Cursor visuals live in motion.js / motion.css.) */
+const fx=document.getElementById('fx');
 function styleGlyph(){const map={modern:['✦','●','＋'],elegant:['✧','·','◇'],hospital:['＋','✚','○'],salon:['♡','✿','✧'],illus:['✎','✳','✦'],mandala:['✺','❋','✧'],interior:['◇','⌂','✧'],arch:['＋','⌗','□'],funny:['✦','★','!'],kids:['●','✿','★'],auto:['╱','⚡','✦'],future:['⌁','◇','＋']};const arr=map[currentWorld]||map.future;return arr[Math.floor(Math.random()*arr.length)]}
-function burst(x,y,touch){const glyph=document.body.dataset.activeWorld==='landing'?'✦':styleGlyph(),el=document.createElement('span');el.className='fxbit';el.textContent=glyph;el.style.left=x+'px';el.style.top=y+'px';el.style.color=getComputedStyle(document.body).getPropertyValue('--cursor')||'#a78bfa';el.style.fontSize=(touch?30:20)+'px';el.style.setProperty('--dx',(Math.random()*90-45)+'px');el.style.setProperty('--dy',(Math.random()*-90-12)+'px');fx.appendChild(el);setTimeout(()=>el.remove(),800);
+function burst(x,y,touch){if(!fx)return;const glyph=document.body.dataset.activeWorld==='landing'?'✦':styleGlyph(),el=document.createElement('span');el.className='fxbit';el.textContent=glyph;el.style.left=x+'px';el.style.top=y+'px';el.style.color=getComputedStyle(document.body).getPropertyValue('--cursor')||'#a78bfa';el.style.fontSize=(touch?30:20)+'px';el.style.setProperty('--dx',(Math.random()*90-45)+'px');el.style.setProperty('--dy',(Math.random()*-90-12)+'px');fx.appendChild(el);setTimeout(()=>el.remove(),800);
  const ring=document.createElement('span');ring.style.cssText=`position:absolute;left:${x}px;top:${y}px;width:12px;height:12px;border:1px solid var(--cursor);border-radius:${currentWorld==='arch'||currentWorld==='future'?'0':'50%'};transform:translate(-50%,-50%);animation:ring .55s ease-out forwards;`;fx.appendChild(ring);setTimeout(()=>ring.remove(),600);}
 const ringStyle=document.createElement('style');ringStyle.textContent='@keyframes ring{to{width:76px;height:76px;opacity:0;transform:translate(-50%,-50%) rotate(45deg)}}';document.head.appendChild(ringStyle);
-document.addEventListener('pointerdown',e=>{if(e.target.closest('iframe'))return;burst(e.clientX,e.clientY,e.pointerType!=='mouse');if(e.pointerType==='mouse'){core.animate([{transform:'translate(-50%,-50%) scale(1.7)'},{transform:'translate(-50%,-50%) scale(1)'}],{duration:180})}});
+document.addEventListener('pointerdown',e=>{if(e.target.closest('iframe'))return;burst(e.clientX,e.clientY,e.pointerType!=='mouse')});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!view.classList.contains('open'))return;if(document.getElementById('familyPanel')?.classList.contains('open'))toggleFamily(false);else closeWorld()});
-
-/* Robust navigation + immersive action feedback */
-(function(){
- const worldCursor={modern:'✦',elegant:'◇',hospital:'＋',salon:'♡',illus:'✎',mandala:'✺',interior:'⌂',arch:'⌗',funny:'★',kids:'✿',auto:'⚡',future:'⌁'};
- const style=document.createElement('style');style.textContent='#cursorCore:after{content:"";display:block;position:absolute;inset:3px;background:var(--cursor);border-radius:inherit}';document.head.appendChild(style);
- const originalOpen=window.openWorld;
- if(typeof originalOpen==='function'){window.openWorld=function(id,event){originalOpen(id,event);document.documentElement.dataset.world=id;const c=document.getElementById('cursorCore');if(c){c.style.borderRadius=({arch:'0',future:'0',auto:'2px',kids:'35%',funny:'8px'})[id]||'50%';c.style.width=({mandala:'26px',interior:'22px',hospital:'18px',auto:'12px',future:'24px'})[id]||'18px';c.dataset.glyph=worldCursor[id]||'✦';}}}
- // Fix nav buttons even if a world overlay was previously opened/closed.
- document.querySelectorAll('.topbar button').forEach(b=>b.addEventListener('click',e=>{const txt=b.textContent.toLowerCase();if(txt.includes('explore')){e.preventDefault();if(document.getElementById('worldView').classList.contains('open'))closeWorld();document.getElementById('worlds')?.scrollIntoView({behavior:'smooth',block:'start'});}else if(txt.includes('meet')){e.preventDefault();if(document.getElementById('worldView').classList.contains('open'))closeWorld();document.getElementById('people')?.scrollIntoView({behavior:'smooth',block:'start'});}}));
-})();

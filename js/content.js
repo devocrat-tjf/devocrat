@@ -847,13 +847,13 @@ const TEAM_ROLES={
   "des": [
     "Manoj",
     "aka Lucky",
-    "Design Director",
+    "Founder & Design Director",
     "7418566607"
   ],
   "dev": [
     "Venkatesh Kumar",
     "aka Venky",
-    "Code Crafter",
+    "Co-founder & Code Crafter",
     "6383941862"
   ]
 };
